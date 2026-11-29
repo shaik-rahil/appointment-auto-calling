@@ -10,7 +10,8 @@ import {
   ShieldCheck,
   X,
   Activity,
-  PhoneCall
+  PhoneCall,
+  Siren
 } from 'lucide-react';
 import { ActiveModule } from './types';
 
@@ -21,6 +22,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   todayAppointmentsCount: number;
   availableDoctorsCount: number;
+  activeEmergenciesCount?: number;
 }
 
 export default function Sidebar({
@@ -30,9 +32,11 @@ export default function Sidebar({
   onCloseMobile,
   todayAppointmentsCount,
   availableDoctorsCount,
+  activeEmergenciesCount = 0,
 }: SidebarProps) {
-  const menuItems: { id: ActiveModule; label: string; icon: any }[] = [
+  const menuItems: { id: ActiveModule; label: string; icon: any; badge?: number }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'emergency', label: 'Emergency', icon: Siren, badge: activeEmergenciesCount },
     { id: 'appointments', label: 'Appointments', icon: CalendarDays },
     { id: 'calls', label: 'Voice Calls', icon: PhoneCall },
     { id: 'doctors', label: 'Doctors', icon: Stethoscope },
@@ -93,14 +97,39 @@ export default function Sidebar({
                     onSelectModule(item.id);
                     onCloseMobile();
                   }}
-                  className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+                  className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
                     isActive
-                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
+                      ? item.id === 'emergency'
+                        ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/30'
+                        : 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
+                      : item.id === 'emergency'
+                      ? 'text-rose-600 hover:bg-rose-50'
                       : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 transition ${isActive ? 'text-white' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-3.5">
+                    <Icon
+                      className={`w-4 h-4 transition ${
+                        isActive
+                          ? 'text-white'
+                          : item.id === 'emergency'
+                          ? 'text-rose-500'
+                          : 'text-slate-400'
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  {typeof item.badge === 'number' && item.badge > 0 && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        isActive
+                          ? 'bg-white text-rose-700'
+                          : 'bg-rose-600 text-white animate-pulse'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}

@@ -38,6 +38,7 @@ import BookingModal from './BookingModal';
 import VoiceCallsView from './VoiceCallsView';
 import CallDetailModal from './CallDetailModal';
 import SimulatorModal from './SimulatorModal';
+import EmergencyView from './EmergencyView';
 
 interface Toast {
   id: string;
@@ -276,6 +277,15 @@ export default function DashboardPage() {
 
   const todayCount = appointments.filter((a) => a.date === todayStr && a.status !== 'Cancelled').length;
   const availableDocsCount = doctors.filter((d) => d.status === 'Available').length;
+  const activeEmergenciesCount = appointments.filter(
+    (a) =>
+      (a.isEmergency ||
+        a.priority === 'Emergency' ||
+        String(a.source || '').toLowerCase().includes('emergency') ||
+        String(a.notes || '').includes('[EMERGENCY]')) &&
+      a.status !== 'Completed' &&
+      a.status !== 'Cancelled'
+  ).length;
 
   return (
     <div className="min-h-screen bg-slate-50/70 text-slate-900 flex font-sans selection:bg-blue-100 selection:text-blue-900">
@@ -317,6 +327,7 @@ export default function DashboardPage() {
         onCloseMobile={() => setIsMobileMenuOpen(false)}
         todayAppointmentsCount={todayCount}
         availableDoctorsCount={availableDocsCount}
+        activeEmergenciesCount={activeEmergenciesCount}
       />
 
       {/* Main Content Area */}
@@ -395,6 +406,16 @@ export default function DashboardPage() {
               onOpenBookingModal={() => setIsBookingModalOpen(true)}
               onOpenAddDoctorModal={() => setActiveModule('doctors')}
               onUpdateDoctorStatus={handleUpdateDoctorStatus}
+            />
+          )}
+
+          {activeModule === 'emergency' && (
+            <EmergencyView
+              appointments={appointments}
+              calls={callLogs}
+              onUpdateStatus={handleUpdateApptStatus}
+              onSelectCall={handleSelectCall}
+              onOpenEmergencyBooking={() => setIsBookingModalOpen(true)}
             />
           )}
 

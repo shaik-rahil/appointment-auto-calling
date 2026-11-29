@@ -55,6 +55,8 @@ export default function AppointmentManagement({
   // Filters
   const [filterDoctor, setFilterDoctor] = useState<string>(selectedDoctorId || 'all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [onlyEmergency, setOnlyEmergency] = useState<boolean>(false);
 
   // Modals
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -84,13 +86,29 @@ export default function AppointmentManagement({
     }
   };
 
+  const isEmergencyAppt = (a: Appointment) =>
+    Boolean(
+      a.isEmergency ||
+        a.priority === 'Emergency' ||
+        String(a.source || '').toLowerCase().includes('emergency') ||
+        String(a.notes || '').includes('[EMERGENCY]')
+    );
+
   // Calendar cells for Month view
   const calendarCells = useMemo(() => {
     const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
     const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
     const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
 
-    const cells: { dateStr: string; dayNum: number; isCurrentMonth: boolean; isToday: boolean; count: number }[] = [];
+    const cells: { dateStr: string; dayNum: number; isCurrentMonth: boolean; isToday: boolean; count: number; hasEmergency: boolean }[] = [];
+
+    const getDayMeta = (dateStr: string) => {
+      const active = appointments.filter((a) => a.date === dateStr && a.status !== 'Cancelled');
+      return {
+        count: active.length,
+        hasEmergency: active.some(isEmergencyAppt),
+      };
+    };
 
     // Prev month padding
     for (let i = firstDayIndex - 1; i >= 0; i--) {
@@ -98,16 +116,16 @@ export default function AppointmentManagement({
       const prevM = currentMonth === 0 ? 12 : currentMonth;
       const prevY = currentMonth === 0 ? currentYear - 1 : currentYear;
       const dateStr = `${prevY}-${String(prevM).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-      const count = appointments.filter((a) => a.date === dateStr && a.status !== 'Cancelled').length;
-      cells.push({ dateStr, dayNum, isCurrentMonth: false, isToday: false, count });
+      const meta = getDayMeta(dateStr);
+      cells.push({ dateStr, dayNum, isCurrentMonth: false, isToday: false, ...meta });
     }
 
     // Current month days
     for (let day = 1; day <= daysInCurrentMonth; day++) {
       const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       const isToday = dateStr === todayStr;
-      const count = appointments.filter((a) => a.date === dateStr && a.status !== 'Cancelled').length;
-      cells.push({ dateStr, dayNum: day, isCurrentMonth: true, isToday, count });
+      const meta = getDayMeta(dateStr);
+      cells.push({ dateStr, dayNum: day, isCurrentMonth: true, isToday, ...meta });
     }
 
     // Next month padding
@@ -116,26 +134,54 @@ export default function AppointmentManagement({
       const nextM = currentMonth === 11 ? 1 : currentMonth + 2;
       const nextY = currentMonth === 11 ? currentYear + 1 : currentYear;
       const dateStr = `${nextY}-${String(nextM).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
-      const count = appointments.filter((a) => a.date === dateStr && a.status !== 'Cancelled').length;
-      cells.push({ dateStr, dayNum: i, isCurrentMonth: false, isToday: false, count });
+      const meta = getDayMeta(dateStr);
+      cells.push({ dateStr, dayNum: i, isCurrentMonth: false, isToday: false, ...meta });
     }
 
     return cells;
-  }, [currentYear, currentMonth, appointments]);
+  }, [currentYear, currentMonth, appointments, todayStr]);
 
-  // Selected date's appointments
+  // Visible cells for Month vs Week vs Day
+  const visibleCalendarCells = useMemo(() => {
+    if (calendarView === 'week') {
+      const idx = calendarCells.findIndex((c) => c.dateStr === selectedDate);
+      if (idx >= 0) {
+        const weekStart = Math.floor(idx / 7) * 7;
+        return calendarCells.slice(weekStart, weekStart + 7);
+      }
+      return calendarCells.slice(0, 7);
+    }
+    return calendarCells;
+  }, [calendarCells, calendarView, selectedDate]);
+
+  // Selected date's appointments (emergencies first, then by time)
   const selectedDateAppointments = useMemo(() => {
-    return appointments.filter((appt) => {
-      if (appt.date !== selectedDate) return false;
-      if (filterDoctor !== 'all' && appt.doctorId !== filterDoctor && appt.doctorName !== filterDoctor) {
-        return false;
-      }
-      if (filterStatus !== 'all' && appt.status !== filterStatus) {
-        return false;
-      }
-      return true;
-    }).sort((a, b) => a.time.localeCompare(b.time));
-  }, [appointments, selectedDate, filterDoctor, filterStatus]);
+    const q = searchQuery.trim().toLowerCase();
+    return appointments
+      .filter((appt) => {
+        if (appt.date !== selectedDate) return false;
+        if (filterDoctor !== 'all' && appt.doctorId !== filterDoctor && appt.doctorName !== filterDoctor) {
+          return false;
+        }
+        if (filterStatus !== 'all' && appt.status.toLowerCase() !== filterStatus.toLowerCase()) {
+          return false;
+        }
+        if (onlyEmergency && !isEmergencyAppt(appt)) {
+          return false;
+        }
+        if (q) {
+          const hay = `${appt.patientName} ${appt.patientPhone} ${appt.doctorName} ${appt.reason}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aEm = isEmergencyAppt(a) ? 0 : 1;
+        const bEm = isEmergencyAppt(b) ? 0 : 1;
+        if (aEm !== bEm) return aEm - bEm;
+        return a.time.localeCompare(b.time);
+      });
+  }, [appointments, selectedDate, filterDoctor, filterStatus, onlyEmergency, searchQuery]);
 
   const completedCount = selectedDateAppointments.filter((a) => a.status === 'Completed').length;
   const inQueueCount = selectedDateAppointments.filter((a) => a.status !== 'Completed' && a.status !== 'Cancelled').length;
@@ -355,60 +401,87 @@ export default function AppointmentManagement({
         </div>
 
         {/* Days of Week header */}
-        <div className="grid grid-cols-7 gap-1 text-center font-extrabold text-[10px] text-slate-400 py-0.5 bg-slate-50/70 rounded-lg">
-          {daysOfWeek.map((d) => (
-            <div key={d} className="py-0.5">
-              {d}
-            </div>
-          ))}
-        </div>
-
-        {/* Compact Month Day Cells */}
-        <div className="grid grid-cols-7 gap-1">
-          {calendarCells.map((cell) => {
-            const isSelected = cell.dateStr === selectedDate;
-            const isToday = cell.isToday;
-
-            return (
-              <div
-                key={cell.dateStr}
-                onClick={() => setSelectedDate(cell.dateStr)}
-                className={`min-h-[44px] p-1.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  isSelected
-                    ? 'border-blue-600 bg-blue-50/50 ring-2 ring-blue-500/20 shadow-xs'
-                    : isToday
-                    ? 'border-blue-500 bg-blue-50/30 ring-1 ring-blue-400/40'
-                    : cell.isCurrentMonth
-                    ? 'border-slate-200/80 bg-white hover:bg-slate-50/80'
-                    : 'border-slate-100 bg-slate-50/30 opacity-40'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className={`text-[11px] font-extrabold leading-none ${isToday ? 'text-blue-700 font-black' : isSelected ? 'text-blue-700' : 'text-slate-700'}`}>
-                    {cell.dayNum}
-                  </span>
-                  {isToday && (
-                    <span className="text-[8px] font-black uppercase tracking-tight bg-blue-600 text-white px-1 py-0.5 rounded leading-none">
-                      TODAY
-                    </span>
-                  )}
-                </div>
-
-                {/* Compact Appointment Indicator */}
-                <div className="mt-1 flex items-center gap-1 min-h-[12px]">
-                  {cell.count > 0 && (
-                    <>
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0"></span>
-                      <span className="text-[9px] font-extrabold text-blue-700 leading-none truncate">
-                        {cell.count}
-                      </span>
-                    </>
-                  )}
-                </div>
+        {calendarView !== 'day' && (
+          <div className="grid grid-cols-7 gap-1 text-center font-extrabold text-[10px] text-slate-400 py-0.5 bg-slate-50/70 rounded-lg">
+            {daysOfWeek.map((d) => (
+              <div key={d} className="py-0.5">
+                {d}
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
+
+        {/* Compact Month / Week / Day View */}
+        {calendarView === 'day' ? (
+          <div className="p-3 rounded-xl border border-blue-200 bg-blue-50/40 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-black text-blue-900">{getRelativeDateLabel(selectedDate)}</p>
+              <p className="text-[11px] text-blue-700">
+                {selectedDateAppointments.length} appointment(s) matching current filters
+              </p>
+            </div>
+            <button
+              onClick={() => setCalendarView('month')}
+              className="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-[11px] font-bold text-blue-700 hover:bg-blue-50"
+            >
+              Show Month
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-7 gap-1">
+            {visibleCalendarCells.map((cell) => {
+              const isSelected = cell.dateStr === selectedDate;
+              const isToday = cell.isToday;
+
+              return (
+                <div
+                  key={cell.dateStr}
+                  onClick={() => setSelectedDate(cell.dateStr)}
+                  className={`min-h-[44px] p-1.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
+                    isSelected
+                      ? 'border-blue-600 bg-blue-50/50 ring-2 ring-blue-500/20 shadow-xs'
+                      : isToday
+                      ? 'border-blue-500 bg-blue-50/30 ring-1 ring-blue-400/40'
+                      : cell.isCurrentMonth
+                      ? 'border-slate-200/80 bg-white hover:bg-slate-50/80'
+                      : 'border-slate-100 bg-slate-50/30 opacity-40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className={`text-[11px] font-extrabold leading-none ${isToday ? 'text-blue-700 font-black' : isSelected ? 'text-blue-700' : 'text-slate-700'}`}>
+                      {cell.dayNum}
+                    </span>
+                    {isToday && (
+                      <span className="text-[8px] font-black uppercase tracking-tight bg-blue-600 text-white px-1 py-0.5 rounded leading-none">
+                        TODAY
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Compact Appointment & Emergency Indicator */}
+                  <div className="mt-1 flex items-center gap-1 min-h-[12px]">
+                    {cell.count > 0 && (
+                      <>
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            cell.hasEmergency ? 'bg-rose-600 animate-pulse' : 'bg-blue-600'
+                          }`}
+                        ></span>
+                        <span
+                          className={`text-[9px] font-extrabold leading-none truncate ${
+                            cell.hasEmergency ? 'text-rose-700' : 'text-blue-700'
+                          }`}
+                        >
+                          {cell.count}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Date-wise Appointments Section matching Image 2 */}
@@ -428,7 +501,29 @@ export default function AppointmentManagement({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search patient, phone..."
+                className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-slate-50/70 focus:bg-white focus:border-blue-500 outline-none w-44"
+              />
+            </div>
+
+            <button
+              onClick={() => setOnlyEmergency((prev) => !prev)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                onlyEmergency
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+              }`}
+            >
+              Emergency Only
+            </button>
+
             <span className="px-3.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">
               Total Appointments: {selectedDateAppointments.length}
             </span>
@@ -479,21 +574,37 @@ export default function AppointmentManagement({
             </div>
           ) : (
             selectedDateAppointments.map((appt, idx) => {
-              const isCompleted = appt.status === 'Completed';
+              const isCompleted = appt.status.toLowerCase() === 'completed';
+              const isCancelled = appt.status.toLowerCase() === 'cancelled';
+              const isConfirmed = appt.status.toLowerCase() === 'confirmed';
+              const isEmerg = isEmergencyAppt(appt);
 
               return (
                 <div
                   key={appt.id}
-                  className="p-4 rounded-2xl border border-slate-200/80 bg-white hover:border-slate-300 hover:shadow-xs transition flex flex-wrap items-center justify-between gap-4"
+                  className={`p-4 rounded-2xl border transition flex flex-wrap items-center justify-between gap-4 ${
+                    isEmerg
+                      ? 'border-rose-200 border-l-4 border-l-rose-600 bg-rose-50/25 hover:shadow-xs'
+                      : 'border-slate-200/80 bg-white hover:border-slate-300 hover:shadow-xs'
+                  }`}
                 >
                   {/* Left: Number + Patient + Doctor + Reason */}
                   <div className="flex items-center gap-4">
-                    <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-black text-sm flex items-center justify-center flex-shrink-0">
+                    <span
+                      className={`w-8 h-8 rounded-xl font-black text-sm flex items-center justify-center flex-shrink-0 ${
+                        isEmerg ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
                       {idx + 1}
                     </span>
 
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
+                        {isEmerg && (
+                          <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider">
+                            EMERGENCY
+                          </span>
+                        )}
                         <h4 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
                           {appt.patientName}
                           {(appt.patientAge || appt.age) && (
@@ -505,6 +616,11 @@ export default function AppointmentManagement({
                         <span className="font-mono text-xs text-slate-500 font-medium">
                           +91 {appt.patientPhone}
                         </span>
+                        {appt.source && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
+                            {appt.source}
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-3 text-xs text-slate-500 flex-wrap">
@@ -519,19 +635,35 @@ export default function AppointmentManagement({
                       </div>
 
                       <p className="text-xs text-slate-400 font-medium">
-                        Reason: <span className="text-slate-600">{appt.reason}</span>
+                        Reason: <span className={isEmerg ? 'text-rose-700 font-semibold' : 'text-slate-600'}>{appt.reason}</span>
                       </p>
                     </div>
                   </div>
 
                   {/* Right: Status Pill + Actions (Mark Completed / Re-open / Edit / Delete) */}
                   <div className="flex items-center gap-3">
-                    <span className={`px-3 py-1 rounded-full text-xs font-black tracking-wider flex items-center gap-1.5 ${
-                      isCompleted 
-                        ? 'bg-blue-100 text-blue-800' 
-                        : 'bg-blue-50 text-blue-700 border border-blue-200/80'
-                    }`}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-black tracking-wider flex items-center gap-1.5 ${
+                        isCancelled
+                          ? 'bg-rose-100 text-rose-800'
+                          : isCompleted
+                          ? 'bg-slate-100 text-slate-700'
+                          : isConfirmed
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                          : 'bg-blue-50 text-blue-700 border border-blue-200/80'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isCancelled
+                            ? 'bg-rose-600'
+                            : isCompleted
+                            ? 'bg-slate-500'
+                            : isConfirmed
+                            ? 'bg-emerald-600'
+                            : 'bg-blue-600'
+                        }`}
+                      ></span>
                       {appt.status.toUpperCase()}
                     </span>
 

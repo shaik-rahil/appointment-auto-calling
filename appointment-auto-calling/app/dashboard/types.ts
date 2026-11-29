@@ -40,6 +40,8 @@ export interface Appointment {
   createdAt: string;
   notes?: string;
   source?: string;
+  isEmergency?: boolean;
+  priority?: 'Normal' | 'Emergency';
   // Supabase snake_case & nested compatibility:
   patient_name?: string;
   phone?: string;
@@ -80,4 +82,4 @@ export interface PatientRecord {
   primaryDoctor?: string;
 }
 
-export type ActiveModule = 'dashboard' | 'doctors' | 'appointments' | 'calls' | 'patients' | 'reports' | 'settings';
+export type ActiveModule = 'dashboard' | 'emergency' | 'doctors' | 'appointments' | 'calls' | 'patients' | 'reports' | 'settings';
