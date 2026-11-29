@@ -225,29 +225,29 @@ export default function AppointmentManagement({
         </div>
       </section>
 
-      {/* Main Interactive Calendar Section matching Image 2 */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-6 sm:p-7 space-y-5">
+      {/* Main Interactive Calendar Section (Compact) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 space-y-3 max-w-xl mx-auto">
         {/* Calendar Title & Dropdown Filter Row */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-              <CalendarDays className="w-5 h-5" />
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+              <CalendarDays className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
                 {monthNames[currentMonth]} {currentYear}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-[11px] text-slate-400">
                 Central Outpatient Department Schedule
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <select
               value={filterDoctor}
               onChange={(e) => setFilterDoctor(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50/50"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold bg-slate-50/50"
             >
               <option value="all">All Doctors</option>
               {doctors.map((d) => (
@@ -260,7 +260,7 @@ export default function AppointmentManagement({
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50/50"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold bg-slate-50/50"
             >
               <option value="all">All Status</option>
               <option value="Confirmed">Confirmed</option>
@@ -274,23 +274,23 @@ export default function AppointmentManagement({
                 setEditingAppt(null);
                 setIsBookingModalOpen(true);
               }}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5"
+              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] rounded-lg shadow-xs transition flex items-center gap-1"
             >
-              <Plus className="w-4 h-4" />
-              <span>Book New Appointment</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Book New</span>
             </button>
           </div>
         </div>
 
         {/* Navigation & View switcher bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center gap-1.5">
             <button
               onClick={handlePrevMonth}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold transition flex items-center gap-1"
             >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Previous Month</span>
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Prev</span>
             </button>
             <button
               onClick={() => {
@@ -299,23 +299,23 @@ export default function AppointmentManagement({
                 setCurrentMonth(now.getMonth());
                 setSelectedDate(todayStr);
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition"
             >
               Today
             </button>
             <button
               onClick={handleNextMonth}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold transition flex items-center gap-1"
             >
-              <span>Next Month</span>
-              <ChevronRight className="w-4 h-4" />
+              <span>Next</span>
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
+          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
             <button
               onClick={() => setCalendarView('month')}
-              className={`px-3 py-1 rounded-lg transition ${
+              className={`px-2.5 py-1 rounded-md transition ${
                 calendarView === 'month' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
               }`}
             >
@@ -323,7 +323,7 @@ export default function AppointmentManagement({
             </button>
             <button
               onClick={() => setCalendarView('week')}
-              className={`px-3 py-1 rounded-lg transition ${
+              className={`px-2.5 py-1 rounded-md transition ${
                 calendarView === 'week' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
               }`}
             >
@@ -331,7 +331,7 @@ export default function AppointmentManagement({
             </button>
             <button
               onClick={() => setCalendarView('day')}
-              className={`px-3 py-1 rounded-lg transition ${
+              className={`px-2.5 py-1 rounded-md transition ${
                 calendarView === 'day' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'
               }`}
             >
@@ -341,30 +341,30 @@ export default function AppointmentManagement({
         </div>
 
         {/* Sub-header instruction label */}
-        <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
-          <div className="flex items-center gap-4">
-            <span className="font-extrabold text-slate-800 text-xs">Interactive Month Grid</span>
-            <span className="flex items-center gap-1.5 text-blue-600 font-semibold">
-              <span className="w-2 h-2 rounded-full bg-blue-600"></span> Selected Focus Day
+        <div className="flex items-center justify-between text-[11px] text-slate-500">
+          <div className="flex items-center gap-3">
+            <span className="font-extrabold text-slate-800">Month Grid</span>
+            <span className="flex items-center gap-1 text-blue-600 font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Selected
             </span>
-            <span className="flex items-center gap-1.5 text-blue-400 font-semibold">
-              <span className="w-2 h-2 rounded-full bg-blue-400"></span> Has Appointments
+            <span className="flex items-center gap-1 text-blue-400 font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span> Has Appts
             </span>
           </div>
-          <span className="text-slate-400">Click any date card to load clinical appointments</span>
+          <span className="text-slate-400 hidden sm:inline">Click any date</span>
         </div>
 
         {/* Days of Week header */}
-        <div className="grid grid-cols-7 gap-1 text-center font-extrabold text-[11px] text-slate-400 py-1 bg-slate-50/70 rounded-xl">
+        <div className="grid grid-cols-7 gap-1 text-center font-extrabold text-[10px] text-slate-400 py-0.5 bg-slate-50/70 rounded-lg">
           {daysOfWeek.map((d) => (
-            <div key={d} className="py-1">
+            <div key={d} className="py-0.5">
               {d}
             </div>
           ))}
         </div>
 
-        {/* Month Day Cells matching Image 2 */}
-        <div className="grid grid-cols-7 gap-2">
+        {/* Compact Month Day Cells */}
+        <div className="grid grid-cols-7 gap-1">
           {calendarCells.map((cell) => {
             const isSelected = cell.dateStr === selectedDate;
             const isToday = cell.isToday;
@@ -373,7 +373,7 @@ export default function AppointmentManagement({
               <div
                 key={cell.dateStr}
                 onClick={() => setSelectedDate(cell.dateStr)}
-                className={`min-h-[92px] p-2.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
+                className={`min-h-[44px] p-1.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                   isSelected
                     ? 'border-blue-600 bg-blue-50/50 ring-2 ring-blue-500/20 shadow-xs'
                     : isToday
@@ -383,38 +383,26 @@ export default function AppointmentManagement({
                     : 'border-slate-100 bg-slate-50/30 opacity-40'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-extrabold ${isToday ? 'text-blue-700 font-black' : isSelected ? 'text-blue-700' : 'text-slate-700'}`}>
+                <div className="flex items-center justify-between gap-1">
+                  <span className={`text-[11px] font-extrabold leading-none ${isToday ? 'text-blue-700 font-black' : isSelected ? 'text-blue-700' : 'text-slate-700'}`}>
                     {cell.dayNum}
                   </span>
                   {isToday && (
-                    <span className="text-[9px] font-black uppercase tracking-wider bg-blue-600 text-white px-1.5 py-0.5 rounded-md shadow-2xs">
+                    <span className="text-[8px] font-black uppercase tracking-tight bg-blue-600 text-white px-1 py-0.5 rounded leading-none">
                       TODAY
                     </span>
                   )}
                 </div>
 
-                {/* Appointment Count & Dots matching Image 2 */}
-                <div className="mt-2 space-y-1">
-                  {cell.count > 0 ? (
+                {/* Compact Appointment Indicator */}
+                <div className="mt-1 flex items-center gap-1 min-h-[12px]">
+                  {cell.count > 0 && (
                     <>
-                      <div className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-                        <span className="text-[10px] font-extrabold text-blue-700">
-                          {cell.count} appts
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        {Array.from({ length: Math.min(cell.count, 3) }).map((_, i) => (
-                          <span key={i} className="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-                        ))}
-                        {cell.count > 3 && (
-                          <span className="text-[9px] font-bold text-slate-400">+{cell.count - 3}</span>
-                        )}
-                      </div>
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0"></span>
+                      <span className="text-[9px] font-extrabold text-blue-700 leading-none truncate">
+                        {cell.count}
+                      </span>
                     </>
-                  ) : (
-                    <span className="text-[10px] text-transparent select-none">-</span>
                   )}
                 </div>
               </div>
