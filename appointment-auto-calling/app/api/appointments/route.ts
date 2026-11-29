@@ -54,6 +54,15 @@ export async function GET() {
         time = formatKolkataTime(row.created_at);
       }
 
+      const isEmergency = Boolean(
+        String(row.source || '').toLowerCase().includes('emergency') ||
+        String(row.notes || '').includes('[EMERGENCY]')
+      );
+      const emergencyNoteMatch = String(row.notes || '').match(/\[EMERGENCY\]\s*([^—]+)/);
+      const cleanReason = emergencyNoteMatch
+        ? emergencyNoteMatch[1].trim()
+        : (row.source ? `Booked via ${row.source}` : 'Clinical Consultation');
+
       return {
         id: row.id,
         patientName: row.patient_name || 'Patient',
@@ -65,7 +74,11 @@ export async function GET() {
         doctorSpecialization: row.doctors?.department || 'General Consultation',
         date: date,
         time: time,
-        reason: row.source ? `Booked via ${row.source}` : 'Clinical Consultation',
+        reason: cleanReason,
+        source: row.source || 'Voice AI',
+        notes: row.notes || '',
+        isEmergency,
+        priority: isEmergency ? 'Emergency' : 'Normal',
         status: row.status ? (row.status.charAt(0).toUpperCase() + row.status.slice(1)) : 'Confirmed',
         createdAt: row.created_at,
       };
@@ -132,9 +145,11 @@ export async function POST(req: Request) {
       age: parsedAge,
       doctor_id: doctorId || null,
       slot_id: slotId,
-      source: reason || 'Voice AI',
+      source: body.isEmergency ? 'Emergency Desk' : (reason || 'Voice AI'),
       status: (status || 'confirmed').toLowerCase(),
-      notes: `Booked for ${apptDate} at ${apptTime}`,
+      notes: body.isEmergency
+        ? `[EMERGENCY] ${reason || 'Urgent emergency case'} — Booked for ${apptDate} at ${apptTime}`
+        : `Booked for ${apptDate} at ${apptTime}`,
     }).select().single();
 
     if (error) {
