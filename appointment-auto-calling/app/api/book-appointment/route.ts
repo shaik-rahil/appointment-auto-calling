@@ -14,8 +14,16 @@ const CLINIC_SLOTS = [
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { doctor, date, time, patient_name, phone, call_id, age } = body;
+    const { doctor, date, time, patient_name, phone, call_id, age, is_emergency, emergency, priority, reason, symptoms } = body;
 
+    const isEmergency = Boolean(
+      is_emergency === true ||
+      is_emergency === 'true' ||
+      emergency === true ||
+      emergency === 'true' ||
+      String(priority || '').toLowerCase() === 'emergency'
+    );
+    const emergencyNote = symptoms || reason || 'Urgent medical emergency';
     const callerName = patient_name || body.name || body.patient || 'Patient';
 
     // Automatic Phone Number Capture (from Bolna AI telephony metadata, user_phone, or caller ID)
@@ -135,11 +143,13 @@ export async function POST(req: Request) {
         patient_name: callerName.trim(),
         phone: cleanPhone,
         age: parsedAge,
-        source: 'Bolna Voice AI',
+        source: isEmergency ? 'Bolna Emergency AI' : 'Bolna Voice AI',
         status: 'confirmed',
         doctor_id: docId,
         slot_id: slotId,
-        notes: `Booked for ${cleanDate} at ${cleanTime}`,
+        notes: isEmergency
+          ? `[EMERGENCY] ${emergencyNote} — Booked for ${cleanDate} at ${cleanTime}`
+          : `Booked for ${cleanDate} at ${cleanTime}`,
       })
       .select('id, created_at')
       .maybeSingle();
@@ -155,13 +165,17 @@ export async function POST(req: Request) {
       booking_id: apptId,
       appointment_id: apptId,
       status: 'confirmed',
+      is_emergency: isEmergency,
+      priority: isEmergency ? 'Emergency' : 'Normal',
       doctor: doctorDisplayName,
       date: cleanDate,
       time: cleanTime,
       patient_name: callerName,
       phone: cleanPhone,
       age: parsedAge,
-      message: `Your appointment with ${doctorDisplayName} has been successfully confirmed for ${cleanDate} at ${cleanTime}.`,
+      message: isEmergency
+        ? `Emergency appointment with ${doctorDisplayName} registered immediately for ${cleanDate} at ${cleanTime}.`
+        : `Your appointment with ${doctorDisplayName} has been successfully confirmed for ${cleanDate} at ${cleanTime}.`,
     }, { status: 200 });
   } catch (err: any) {
     console.error('Book appointment API error:', err);
