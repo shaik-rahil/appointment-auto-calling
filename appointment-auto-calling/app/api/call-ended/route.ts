@@ -55,14 +55,16 @@ export async function POST(req: Request) {
       // Continue
     }
 
-    // 2. If appointment was verbally confirmed, ensure it exists in appointments table
-    if (bookingConfirmed) {
-      const patientName = extractedData.patient_name || extractedData.name || 'Caller';
+    // 2. If appointment was verbally confirmed OR emergency was escalated with patient details, ensure it exists in appointments table
+    const isEmergencyCall = outcome === 'emergency_escalated';
+    if (bookingConfirmed || (isEmergencyCall && (extractedData.patient_name || extractedData.name))) {
+      const patientName = extractedData.patient_name || extractedData.name || 'Emergency Caller';
       const ageVal = extractedData.age || extractedData.patient_age;
       const parsedAge = ageVal ? parseInt(String(ageVal).replace(/\D/g, ''), 10) : null;
       const doctorName = extractedData.doctor || 'Dr. Rahul Sharma';
       const rawDate = extractedData.date || getTodayDateStr();
       const rawTime = extractedData.time || '10:00 AM';
+      const emergencyReason = extractedData.symptoms || extractedData.reason || 'Urgent medical emergency via voice call';
 
       const cleanDate = parseSpokenDate(rawDate);
       const cleanTime = parseSpokenTime(rawTime);
@@ -105,10 +107,12 @@ export async function POST(req: Request) {
           phone: cleanPhone,
           age: parsedAge,
           doctor_id: docId,
-          source: 'Bolna Voice AI',
+          source: isEmergencyCall ? 'Bolna Emergency AI' : 'Bolna Voice AI',
           status: 'confirmed',
           slot_id: slotId,
-          notes: `Booked for ${cleanDate} at ${cleanTime}`,
+          notes: isEmergencyCall
+            ? `[EMERGENCY] ${emergencyReason} — Booked for ${cleanDate} at ${cleanTime}`
+            : `Booked for ${cleanDate} at ${cleanTime}`,
         });
       } catch (apptErr) {
         console.error('Call ended appointment auto-capture error:', apptErr);
