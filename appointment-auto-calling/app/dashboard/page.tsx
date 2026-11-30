@@ -15,9 +15,12 @@ import {
   Activity,
   User,
   PhoneCall,
-  Sparkles
+  Sparkles,
+  Siren,
+  Edit,
+  X
 } from 'lucide-react';
-import { ActiveModule, Doctor, Appointment, AppointmentStatus, DoctorStatus, CallLog } from './types';
+import { ActiveModule, Doctor, Appointment, AppointmentStatus, DoctorStatus, CallLog, AdminPortalSettings } from './types';
 import { 
   loadStoredDoctors, 
   saveStoredDoctors, 
@@ -62,6 +65,20 @@ export default function DashboardPage() {
 
   // Global Booking Modal
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+
+  // Notifications & Editable Admin Portal State
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
+  const [isAdminEditOpen, setIsAdminEditOpen] = useState(false);
+  const [adminSettings, setAdminSettings] = useState<AdminPortalSettings>({
+    clinicName: 'Raghuram Children Hospital',
+    portalSubtitle: 'Health Admin Portal',
+    adminName: 'Dr. Eleanor Vance',
+    adminRole: 'Admin',
+    contactPhone: '+91 6309669339',
+    address: 'Hyderabad, Telangana',
+  });
+  const [adminDraft, setAdminDraft] = useState<AdminPortalSettings>(adminSettings);
 
   // Global search input in topbar
   const [topSearch, setTopSearch] = useState('');
@@ -120,6 +137,13 @@ export default function DashboardPage() {
     const loadedAppts = loadStoredAppointments();
     setDoctors(loadedDocs);
     setAppointments(loadedAppts);
+    try {
+      const savedAdmin = localStorage.getItem('medpulse_admin_settings');
+      if (savedAdmin) {
+        const parsed = JSON.parse(savedAdmin);
+        setAdminSettings((prev) => ({ ...prev, ...parsed }));
+      }
+    } catch (e) {}
     setIsLoaded(true);
 
     syncServerData();
@@ -287,6 +311,61 @@ export default function DashboardPage() {
       a.status !== 'Cancelled'
   ).length;
 
+  const handleUpdateAdminSettings = (next: AdminPortalSettings) => {
+    setAdminSettings(next);
+    try {
+      localStorage.setItem('medpulse_admin_settings', JSON.stringify(next));
+    } catch (e) {}
+    showToast('Portal Updated', `${next.clinicName} · ${next.adminName} saved.`);
+  };
+
+  const adminInitials = adminSettings.adminName
+    .replace(/^Dr\.\s*/i, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('') || 'AD';
+
+  const notifications = [
+    ...appointments
+      .filter(
+        (a) =>
+          (a.isEmergency ||
+            a.priority === 'Emergency' ||
+            String(a.source || '').toLowerCase().includes('emergency') ||
+            String(a.notes || '').includes('[EMERGENCY]')) &&
+          a.status !== 'Completed' &&
+          a.status !== 'Cancelled'
+      )
+      .map((a) => ({
+        id: `em_${a.id}`,
+        type: 'emergency' as const,
+        title: `Emergency: ${a.patientName}`,
+        subtitle: `${a.doctorName} · ${a.date} ${a.time}`,
+        target: 'emergency' as ActiveModule,
+      })),
+    ...appointments
+      .filter((a) => a.status !== 'Cancelled')
+      .slice(0, 5)
+      .map((a) => ({
+        id: `appt_${a.id}`,
+        type: 'appointment' as const,
+        title: `Appointment: ${a.patientName}`,
+        subtitle: `${a.doctorName} · ${a.date} ${a.time}`,
+        target: 'appointments' as ActiveModule,
+      })),
+    ...callLogs.slice(0, 3).map((c) => ({
+      id: `call_${c.id}`,
+      type: 'call' as const,
+      title: `Voice Call: +91 ${c.phone}`,
+      subtitle: c.summary || c.outcome.replace('_', ' '),
+      target: 'calls' as ActiveModule,
+    })),
+  ];
+
+  const unreadCount = notifications.filter((n) => !readNotificationIds.includes(n.id)).length;
+
   return (
     <div className="min-h-screen bg-slate-50/70 text-slate-900 flex font-sans selection:bg-blue-100 selection:text-blue-900">
       {/* Toast Feedback Banners */}
@@ -328,6 +407,8 @@ export default function DashboardPage() {
         todayAppointmentsCount={todayCount}
         availableDoctorsCount={availableDocsCount}
         activeEmergenciesCount={activeEmergenciesCount}
+        clinicName={adminSettings.clinicName}
+        portalSubtitle={adminSettings.portalSubtitle}
       />
 
       {/* Main Content Area */}
@@ -377,22 +458,100 @@ export default function DashboardPage() {
               <span>Today, {formatDisplayDate()}</span>
             </div>
 
-            {/* Notification Bell */}
-            <button className="relative p-2 rounded-xl border border-slate-200/80 hover:bg-slate-50 text-slate-500 transition">
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
-            </button>
+            {/* Notification Bell + Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setIsNotificationsOpen((prev) => !prev)}
+                className="relative p-2 rounded-xl border border-slate-200/80 hover:bg-slate-50 text-slate-600 transition"
+                title="Notifications"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
 
-            {/* User Avatar + Name */}
-            <div className="flex items-center gap-2.5 pl-1 border-l border-slate-200">
+              {isNotificationsOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-slate-900">
+                      Notifications ({unreadCount} unread)
+                    </span>
+                    {notifications.length > 0 && (
+                      <button
+                        onClick={() => setReadNotificationIds(notifications.map((n) => n.id))}
+                        className="text-[11px] font-bold text-blue-600 hover:underline"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                    {notifications.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-400">
+                        No notifications yet.
+                      </div>
+                    ) : (
+                      notifications.map((n) => {
+                        const isUnread = !readNotificationIds.includes(n.id);
+                        return (
+                          <button
+                            key={n.id}
+                            onClick={() => {
+                              setReadNotificationIds((prev) =>
+                                prev.includes(n.id) ? prev : [...prev, n.id]
+                              );
+                              setActiveModule(n.target);
+                              setIsNotificationsOpen(false);
+                            }}
+                            className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition flex items-start gap-2.5 ${
+                              isUnread ? 'bg-blue-50/30' : ''
+                            }`}
+                          >
+                            <span
+                              className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                                n.type === 'emergency'
+                                  ? 'bg-rose-600 animate-pulse'
+                                  : n.type === 'call'
+                                  ? 'bg-amber-500'
+                                  : 'bg-blue-600'
+                              }`}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-900 truncate">{n.title}</p>
+                              <p className="text-[11px] text-slate-500 truncate">{n.subtitle}</p>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Editable User Avatar + Name */}
+            <button
+              onClick={() => {
+                setAdminDraft(adminSettings);
+                setIsAdminEditOpen(true);
+              }}
+              className="flex items-center gap-2.5 pl-2 pr-2 py-1 border-l border-slate-200 hover:bg-slate-50 rounded-xl transition"
+              title="Edit Admin & Portal Details"
+            >
               <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-600 to-amber-700 text-white font-bold flex items-center justify-center text-xs shadow-2xs">
-                EV
+                {adminInitials}
               </div>
               <div className="hidden lg:block text-left">
-                <p className="text-xs font-extrabold text-slate-900 leading-tight">Dr. Eleanor Vance</p>
-                <p className="text-[10px] text-slate-400 font-medium">(Admin)</p>
+                <p className="text-xs font-extrabold text-slate-900 leading-tight flex items-center gap-1">
+                  <span>{adminSettings.adminName}</span>
+                  <Edit className="w-3 h-3 text-slate-400" />
+                </p>
+                <p className="text-[10px] text-slate-400 font-medium">({adminSettings.adminRole})</p>
               </div>
-            </div>
+            </button>
           </div>
         </header>
 
@@ -463,7 +622,11 @@ export default function DashboardPage() {
           )}
 
           {activeModule === 'settings' && (
-            <SettingsView onResetData={handleResetData} />
+            <SettingsView
+              onResetData={handleResetData}
+              adminSettings={adminSettings}
+              onUpdateAdminSettings={handleUpdateAdminSettings}
+            />
           )}
         </main>
       </div>
@@ -497,6 +660,93 @@ export default function DashboardPage() {
         onSimulatedBooking={handleSimulatedBooking}
         onSimulatedCall={handleSimulatedCall}
       />
+
+      {/* Edit Admin & Portal Modal */}
+      {isAdminEditOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-100 shadow-2xl overflow-hidden">
+            <div className="bg-gradient-to-r from-blue-600 to-indigo-700 px-6 py-4 text-white flex items-center justify-between">
+              <h3 className="font-bold text-sm">Edit Admin &amp; Portal Details</h3>
+              <button
+                onClick={() => setIsAdminEditOpen(false)}
+                className="p-1 rounded-lg hover:bg-white/20"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleUpdateAdminSettings(adminDraft);
+                setIsAdminEditOpen(false);
+              }}
+              className="p-6 space-y-4"
+            >
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                  Hospital / Clinic Name
+                </label>
+                <input
+                  type="text"
+                  value={adminDraft.clinicName}
+                  onChange={(e) => setAdminDraft({ ...adminDraft, clinicName: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                  Portal Subtitle
+                </label>
+                <input
+                  type="text"
+                  value={adminDraft.portalSubtitle}
+                  onChange={(e) => setAdminDraft({ ...adminDraft, portalSubtitle: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                    Admin Name
+                  </label>
+                  <input
+                    type="text"
+                    value={adminDraft.adminName}
+                    onChange={(e) => setAdminDraft({ ...adminDraft, adminName: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                    Role
+                  </label>
+                  <input
+                    type="text"
+                    value={adminDraft.adminRole}
+                    onChange={(e) => setAdminDraft({ ...adminDraft, adminRole: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAdminEditOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,21 +1,44 @@
 'use client';
 
-import { useState } from 'react';
-import { Settings, Building, Clock, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Settings, Building, Clock, RefreshCw, CheckCircle2, User } from 'lucide-react';
+import { AdminPortalSettings } from './types';
 
 interface SettingsViewProps {
   onResetData: () => void;
+  adminSettings: AdminPortalSettings;
+  onUpdateAdminSettings: (next: AdminPortalSettings) => void;
 }
 
-export default function SettingsView({ onResetData }: SettingsViewProps) {
-  const [hospitalName, setHospitalName] = useState('City Hospital & Research Center');
-  const [address, setAddress] = useState('14/B, Healthcare Avenue, MG Road, Mumbai');
-  const [contactPhone, setContactPhone] = useState('+91 22 2654 3300');
+export default function SettingsView({ onResetData, adminSettings, onUpdateAdminSettings }: SettingsViewProps) {
+  const [hospitalName, setHospitalName] = useState(adminSettings.clinicName);
+  const [portalSubtitle, setPortalSubtitle] = useState(adminSettings.portalSubtitle);
+  const [adminName, setAdminName] = useState(adminSettings.adminName);
+  const [adminRole, setAdminRole] = useState(adminSettings.adminRole);
+  const [address, setAddress] = useState(adminSettings.address);
+  const [contactPhone, setContactPhone] = useState(adminSettings.contactPhone);
   const [slotDuration, setSlotDuration] = useState('30');
   const [saved, setSaved] = useState(false);
 
+  useEffect(() => {
+    setHospitalName(adminSettings.clinicName);
+    setPortalSubtitle(adminSettings.portalSubtitle);
+    setAdminName(adminSettings.adminName);
+    setAdminRole(adminSettings.adminRole);
+    setAddress(adminSettings.address);
+    setContactPhone(adminSettings.contactPhone);
+  }, [adminSettings]);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    onUpdateAdminSettings({
+      clinicName: hospitalName.trim() || 'Raghuram Children Hospital',
+      portalSubtitle: portalSubtitle.trim() || 'Health Admin Portal',
+      adminName: adminName.trim() || 'Dr. Eleanor Vance',
+      adminRole: adminRole.trim() || 'Admin',
+      contactPhone: contactPhone.trim(),
+      address: address.trim(),
+    });
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
@@ -48,11 +71,38 @@ export default function SettingsView({ onResetData }: SettingsViewProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Hospital Name</label>
+            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Hospital / Clinic Name</label>
             <input
               type="text"
               value={hospitalName}
               onChange={(e) => setHospitalName(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Portal Subtitle</label>
+            <input
+              type="text"
+              value={portalSubtitle}
+              onChange={(e) => setPortalSubtitle(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Admin Name</label>
+            <input
+              type="text"
+              value={adminName}
+              onChange={(e) => setAdminName(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Admin Role</label>
+            <input
+              type="text"
+              value={adminRole}
+              onChange={(e) => setAdminRole(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium"
             />
           </div>

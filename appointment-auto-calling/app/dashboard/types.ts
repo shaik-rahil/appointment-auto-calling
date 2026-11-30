@@ -83,3 +83,12 @@ export interface PatientRecord {
 }
 
 export type ActiveModule = 'dashboard' | 'emergency' | 'doctors' | 'appointments' | 'calls' | 'patients' | 'reports' | 'settings';
+
+export interface AdminPortalSettings {
+  clinicName: string;
+  portalSubtitle: string;
+  adminName: string;
+  adminRole: string;
+  contactPhone: string;
+  address: string;
+}

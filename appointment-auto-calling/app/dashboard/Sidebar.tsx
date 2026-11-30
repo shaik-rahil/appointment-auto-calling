@@ -23,6 +23,8 @@ interface SidebarProps {
   todayAppointmentsCount: number;
   availableDoctorsCount: number;
   activeEmergenciesCount?: number;
+  clinicName?: string;
+  portalSubtitle?: string;
 }
 
 export default function Sidebar({
@@ -33,6 +35,8 @@ export default function Sidebar({
   todayAppointmentsCount,
   availableDoctorsCount,
   activeEmergenciesCount = 0,
+  clinicName = 'Raghuram Children Hospital',
+  portalSubtitle = 'Health Admin Portal',
 }: SidebarProps) {
   const menuItems: { id: ActiveModule; label: string; icon: any; badge?: number }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -69,11 +73,11 @@ export default function Sidebar({
                 <Activity className="w-5 h-5 text-white stroke-[2.5]" />
               </div>
               <div>
-                <h1 className="font-extrabold text-slate-900 text-base tracking-tight leading-snug">
-                  MedPulse Clinic
+                <h1 className="font-extrabold text-slate-900 text-sm tracking-tight leading-snug">
+                  {clinicName}
                 </h1>
                 <p className="text-[11px] text-slate-400 font-medium tracking-wide">
-                  Health Admin Portal
+                  {portalSubtitle}
                 </p>
               </div>
             </div>
