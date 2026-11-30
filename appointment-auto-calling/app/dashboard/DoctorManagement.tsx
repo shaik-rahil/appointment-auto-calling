@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { 
   Stethoscope, 
   Search, 
@@ -45,6 +45,21 @@ export default function DoctorManagement({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSpecialization, setSelectedSpecialization] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 6;
+
+  const getDoctorIdNumber = (doctorId: string) => {
+    const num = parseInt(String(doctorId || '').replace(/\D/g, ''), 10);
+    return Number.isNaN(num) ? Number.MAX_SAFE_INTEGER : num;
+  };
+
+  const nextDoctorId = useMemo(() => {
+    const maxNum = doctors.reduce((max, d) => {
+      const n = parseInt(String(d.doctorId || '').replace(/\D/g, ''), 10);
+      return Number.isNaN(n) ? max : Math.max(max, n);
+    }, 100);
+    return `DOC-${maxNum + 1}`;
+  }, [doctors]);
 
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -69,24 +84,41 @@ export default function DoctorManagement({
   }, [doctors]);
 
   const filteredDoctors = useMemo(() => {
-    return doctors.filter((doc) => {
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesName = doc.name.toLowerCase().includes(q);
-        const matchesId = doc.doctorId.toLowerCase().includes(q);
-        const matchesSpec = doc.specialization.toLowerCase().includes(q);
-        const matchesPhone = doc.phone.includes(q);
-        if (!matchesName && !matchesId && !matchesSpec && !matchesPhone) return false;
-      }
-      if (selectedSpecialization !== 'all' && doc.specialization !== selectedSpecialization) {
-        return false;
-      }
-      if (selectedStatus !== 'all' && doc.status !== selectedStatus) {
-        return false;
-      }
-      return true;
-    });
+    return doctors
+      .filter((doc) => {
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchesName = doc.name.toLowerCase().includes(q);
+          const matchesId = doc.doctorId.toLowerCase().includes(q);
+          const matchesSpec = doc.specialization.toLowerCase().includes(q);
+          const matchesPhone = doc.phone.includes(q);
+          if (!matchesName && !matchesId && !matchesSpec && !matchesPhone) return false;
+        }
+        if (selectedSpecialization !== 'all' && doc.specialization !== selectedSpecialization) {
+          return false;
+        }
+        if (selectedStatus !== 'all' && doc.status !== selectedStatus) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const diff = getDoctorIdNumber(a.doctorId) - getDoctorIdNumber(b.doctorId);
+        return diff !== 0 ? diff : a.doctorId.localeCompare(b.doctorId);
+      });
   }, [doctors, searchQuery, selectedSpecialization, selectedStatus]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedSpecialization, selectedStatus]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredDoctors.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedDoctors = useMemo(
+    () => filteredDoctors.slice(startIndex, startIndex + pageSize),
+    [filteredDoctors, startIndex]
+  );
 
   const handleStatusChange = (doctor: Doctor, newStatus: DoctorStatus) => {
     const updated: Doctor = { ...doctor, status: newStatus };
@@ -95,7 +127,7 @@ export default function DoctorManagement({
 
   const handleOpenAddModal = () => {
     setFormData({
-      doctorId: `DOC-${100 + doctors.length + 1}`,
+      doctorId: nextDoctorId,
       name: '',
       specialization: 'Cardiologist',
       phone: '',
@@ -339,7 +371,7 @@ export default function DoctorManagement({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredDoctors.map((doc) => {
+              {paginatedDoctors.map((doc) => {
                 const isAvail = doc.status === 'Available';
                 const isLeave = doc.status === 'On Leave';
                 const isNot = doc.status === 'Not Available';
@@ -420,14 +452,44 @@ export default function DoctorManagement({
           </table>
         </div>
 
-        {/* Table Footer matching Image 3 */}
-        <div className="p-4 px-6 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-          <span>Showing {filteredDoctors.length} of {doctors.length} active clinicians</span>
+        {/* Table Footer with working Pagination */}
+        <div className="p-4 px-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+          <span>
+            {filteredDoctors.length === 0
+              ? `Showing 0 of ${doctors.length} active clinicians`
+              : `Showing ${startIndex + 1}–${Math.min(startIndex + pageSize, filteredDoctors.length)} of ${filteredDoctors.length} active clinicians`}
+          </span>
           <div className="flex items-center gap-1.5 font-bold">
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">Previous</button>
-            <button className="px-2.5 py-1 rounded-lg bg-blue-600 text-white">1</button>
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">2</button>
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">Next</button>
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+              <button
+                key={pageNum}
+                type="button"
+                onClick={() => setCurrentPage(pageNum)}
+                className={`px-2.5 py-1 rounded-lg transition ${
+                  safePage === pageNum
+                    ? 'bg-blue-600 text-white'
+                    : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {pageNum}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage >= totalPages}
+              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Next
+            </button>
           </div>
         </div>
       </div>
