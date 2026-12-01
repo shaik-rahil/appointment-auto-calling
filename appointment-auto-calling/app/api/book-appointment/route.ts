@@ -16,14 +16,18 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const { doctor, date, time, patient_name, phone, call_id, age, is_emergency, emergency, priority, reason, symptoms } = body;
 
+    const emergencyNote = (symptoms && String(symptoms).trim()) || (reason && String(reason).trim()) || 'Urgent medical emergency';
+    const hasEmergencyKeyword = /emergency|urgent|chest pain|bleeding|accident|breathing|critical|ఎమర్జెన్సీ|అర్జెంట్|ఛాతీ నొప్పి|రక్తస్రావం|ప్రమాదం/i.test(
+      `${symptoms || ''} ${reason || ''}`
+    );
     const isEmergency = Boolean(
       is_emergency === true ||
-      is_emergency === 'true' ||
+      String(is_emergency || '').trim().toLowerCase() === 'true' ||
       emergency === true ||
-      emergency === 'true' ||
-      String(priority || '').toLowerCase() === 'emergency'
+      String(emergency || '').trim().toLowerCase() === 'true' ||
+      String(priority || '').trim().toLowerCase() === 'emergency' ||
+      hasEmergencyKeyword
     );
-    const emergencyNote = symptoms || reason || 'Urgent medical emergency';
     const callerName = patient_name || body.name || body.patient || 'Patient';
 
     // Automatic Phone Number Capture (from Bolna AI telephony metadata, user_phone, or caller ID)
@@ -192,4 +196,4 @@ export async function POST(req: Request) {
 
 export async function GET() {
   return NextResponse.json({ status: 'ok', service: 'book-appointment-sequential' });
-}
+  }
