@@ -56,7 +56,6 @@ export default function AppointmentManagement({
   const [filterDoctor, setFilterDoctor] = useState<string>(selectedDoctorId || 'all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [onlyEmergency, setOnlyEmergency] = useState<boolean>(false);
 
   // Modals
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -103,10 +102,10 @@ export default function AppointmentManagement({
     const cells: { dateStr: string; dayNum: number; isCurrentMonth: boolean; isToday: boolean; count: number; hasEmergency: boolean }[] = [];
 
     const getDayMeta = (dateStr: string) => {
-      const active = appointments.filter((a) => a.date === dateStr && a.status !== 'Cancelled');
+      const active = appointments.filter((a) => a.date === dateStr && a.status !== 'Cancelled' && !isEmergencyAppt(a));
       return {
         count: active.length,
-        hasEmergency: active.some(isEmergencyAppt),
+        hasEmergency: false,
       };
     };
 
@@ -154,19 +153,17 @@ export default function AppointmentManagement({
     return calendarCells;
   }, [calendarCells, calendarView, selectedDate]);
 
-  // Selected date's appointments (emergencies first, then by time)
+  // Selected date's regular (non-emergency) appointments sorted by time
   const selectedDateAppointments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return appointments
       .filter((appt) => {
+        if (isEmergencyAppt(appt)) return false;
         if (appt.date !== selectedDate) return false;
         if (filterDoctor !== 'all' && appt.doctorId !== filterDoctor && appt.doctorName !== filterDoctor) {
           return false;
         }
         if (filterStatus !== 'all' && appt.status.toLowerCase() !== filterStatus.toLowerCase()) {
-          return false;
-        }
-        if (onlyEmergency && !isEmergencyAppt(appt)) {
           return false;
         }
         if (q) {
@@ -175,13 +172,8 @@ export default function AppointmentManagement({
         }
         return true;
       })
-      .sort((a, b) => {
-        const aEm = isEmergencyAppt(a) ? 0 : 1;
-        const bEm = isEmergencyAppt(b) ? 0 : 1;
-        if (aEm !== bEm) return aEm - bEm;
-        return a.time.localeCompare(b.time);
-      });
-  }, [appointments, selectedDate, filterDoctor, filterStatus, onlyEmergency, searchQuery]);
+      .sort((a, b) => a.time.localeCompare(b.time));
+  }, [appointments, selectedDate, filterDoctor, filterStatus, searchQuery]);
 
   const completedCount = selectedDateAppointments.filter((a) => a.status === 'Completed').length;
   const inQueueCount = selectedDateAppointments.filter((a) => a.status !== 'Completed' && a.status !== 'Cancelled').length;
@@ -512,17 +504,6 @@ export default function AppointmentManagement({
                 className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium bg-slate-50/70 focus:bg-white focus:border-blue-500 outline-none w-44"
               />
             </div>
-
-            <button
-              onClick={() => setOnlyEmergency((prev) => !prev)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
-                onlyEmergency
-                  ? 'bg-rose-600 text-white border-rose-600'
-                  : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-              }`}
-            >
-              Emergency Only
-            </button>
 
             <span className="px-3.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">
               Total Appointments: {selectedDateAppointments.length}

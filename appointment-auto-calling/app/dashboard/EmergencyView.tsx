@@ -48,10 +48,12 @@ export default function EmergencyView({
 
   const emergencyCalls = useMemo(() => {
     return calls.filter(
-      (c) =>
+      (c: any) =>
         c.emergency_flag ||
+        c.emergency_detected ||
         c.outcome === 'emergency_redirect' ||
-        /emergency|urgent|chest pain|bleeding|accident|critical/i.test(
+        c.outcome === 'emergency_escalated' ||
+        /emergency|urgent|chest pain|bleeding|accident|critical|ఎమర్జెన్సీ|అర్జెంట్|ఛాతీ నొప్పి|రక్తస్రావం|ప్రమాదం/i.test(
           `${c.summary || ''} ${c.transcript || ''}`
         )
     );
