@@ -16,7 +16,19 @@ export async function GET() {
       return NextResponse.json({ calls: cachedLogs });
     }
 
-    return NextResponse.json({ calls: data });
+    const normalized = data.map((row: any) => ({
+      ...row,
+      phone: row.phone || row.caller_phone || '9876543210',
+      duration_sec: row.duration_sec ?? row.duration_seconds ?? 0,
+      emergency_flag: Boolean(
+        row.emergency_flag ||
+        row.emergency_detected ||
+        row.outcome === 'emergency_escalated' ||
+        row.outcome === 'emergency_redirect'
+      ),
+    }));
+
+    return NextResponse.json({ calls: normalized });
   } catch (err: any) {
     return NextResponse.json({ calls: cachedLogs });
   }
