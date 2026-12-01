@@ -29,7 +29,8 @@ export async function POST(req: Request) {
       (extractedData.doctor && (extractedData.date || extractedData.time));
 
     let outcome = 'inquiry_only';
-    if (payload.emergency_detected || extractedData.is_emergency) {
+    const transcriptHasEmergency = /emergency|chest pain|bleeding|accident|breathing|high fever|urgent|ఎమర్జెన్సీ|అర్జెంట్|ఛాతీ నొప్పి|రక్తస్రావం|ప్రమాదం/i.test(transcript);
+    if (payload.emergency_detected || extractedData.is_emergency || transcriptHasEmergency) {
       outcome = 'emergency_escalated';
     } else if (payload.transferred_to_human || extractedData.transferred) {
       outcome = 'human_transferred';
