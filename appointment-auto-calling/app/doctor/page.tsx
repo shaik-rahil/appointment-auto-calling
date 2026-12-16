@@ -89,31 +89,28 @@ export default function DoctorPortalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f3f5f2]">
       <PortalHeader role="Doctor portal" email={email} />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <section className="rounded-3xl bg-gradient-to-r from-indigo-800 to-slate-900 p-6 text-white shadow-lg shadow-indigo-950/10 sm:p-9">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div>
-              <p className="text-sm font-semibold text-indigo-200">Clinical workspace</p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                {doctor?.name || 'Doctor portal'}
-              </h1>
-              <p className="mt-2 text-sm text-indigo-100">
-                {[doctor?.department, doctor?.room].filter(Boolean).join(' · ') || 'Your assigned appointments'}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/10 px-5 py-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-indigo-200">Appointments to see</p>
-              <p className="mt-1 text-3xl font-bold">{activeAppointments.length}</p>
-            </div>
+        <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[#dfe5df] pb-6">
+          <div>
+            <p className="text-sm font-medium text-[#527a6a]">Doctor portal</p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">
+              {doctor?.name || 'Appointments'}
+            </h1>
+            <p className="mt-2 text-sm text-slate-600">
+              {[doctor?.department, doctor?.room].filter(Boolean).join(' · ') || 'Your assigned clinic schedule'}
+            </p>
           </div>
+          <span className="rounded-lg border border-[#dfe5df] bg-white px-3 py-2 text-sm text-slate-700">
+            <span className="font-semibold text-slate-900">{activeAppointments.length}</span> to see
+          </span>
         </section>
 
         {(error || notice) && (
           <div
             role={error ? 'alert' : 'status'}
-            className={`mt-5 rounded-xl border p-4 text-sm ${
+            className={`mt-5 rounded-lg border p-4 text-sm ${
               error ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'
             }`}
           >
@@ -121,13 +118,13 @@ export default function DoctorPortalPage() {
           </div>
         )}
 
-        <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+        <section className="mt-7 rounded-xl border border-[#dfe5df] bg-white p-6 shadow-sm sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-950">Assigned appointments</h2>
+              <h2 className="text-lg font-semibold text-slate-950">Appointment schedule</h2>
               <p className="mt-1 text-sm text-slate-500">Patient details are limited to your own schedule.</p>
             </div>
-            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
+            <span className="rounded-lg bg-[#edf3ee] px-3 py-1.5 text-xs font-semibold text-[#315c4d]">
               {appointments.length} total
             </span>
           </div>
@@ -148,10 +145,10 @@ export default function DoctorPortalPage() {
               {appointments.map((appointment) => {
                 const isActive = !['cancelled', 'completed'].includes(appointment.status);
                 return (
-                  <article key={appointment.id} className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+                  <article key={appointment.id} className="rounded-xl border border-slate-200 p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="flex items-start gap-3">
-                        <span className="mt-0.5 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                        <span className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-lg bg-[#edf3ee] text-[#315c4d]">
                           <UserRound className="h-5 w-5" />
                         </span>
                         <div>
@@ -159,7 +156,7 @@ export default function DoctorPortalPage() {
                             <h3 className="font-bold text-slate-950">{appointment.patientName || 'Patient'}</h3>
                             {appointment.age ? <span className="text-xs text-slate-500">Age {appointment.age}</span> : null}
                           </div>
-                          <a href={`tel:${appointment.phone}`} className="mt-1 inline-block text-sm text-blue-700 hover:underline">
+                          <a href={`tel:${appointment.phone}`} className="mt-1 inline-block text-sm text-[#315c4d] hover:underline">
                             {appointment.phone || 'No phone number'}
                           </a>
                         </div>
@@ -184,7 +181,7 @@ export default function DoctorPortalPage() {
                                 type="button"
                                 onClick={() => void updateStatus(appointment, action.status)}
                                 disabled={busyAppointmentId === appointment.id}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#9db6a6] hover:bg-[#f1f6f1] hover:text-[#315c4d] disabled:opacity-50"
                               >
                                 {action.status === 'completed' && <Check className="h-3.5 w-3.5" />}
                                 {busyAppointmentId === appointment.id ? 'Saving…' : action.label}
@@ -194,7 +191,7 @@ export default function DoctorPortalPage() {
                             type="button"
                             onClick={() => void updateStatus(appointment, 'cancelled')}
                             disabled={busyAppointmentId === appointment.id}
-                            className="rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                            className="rounded-lg px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                           >
                             Cancel
                           </button>

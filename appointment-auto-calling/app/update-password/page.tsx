@@ -30,12 +30,13 @@ export default function UpdatePasswordPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60">
-        <h1 className="text-xl font-extrabold text-slate-900">Choose a new password</h1>
+    <main className="flex min-h-screen items-center justify-center bg-[#f3f5f2] p-6">
+      <section className="w-full max-w-md rounded-2xl border border-[#dfe5df] bg-white p-8 shadow-[0_12px_40px_rgba(27,45,35,0.08)]">
+        <p className="text-sm font-medium text-[#527a6a]">MedPulse account</p>
+        <h1 className="mt-2 text-2xl font-semibold text-slate-900">Choose a new password</h1>
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-          <label className="block space-y-2 text-sm font-semibold text-slate-700">
+          <label className="block space-y-2 text-sm font-medium text-slate-700">
             New password
             <input
               type="password"
@@ -44,18 +45,18 @@ export default function UpdatePasswordPage() {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              className="w-full rounded-lg border border-slate-300 px-4 py-3 font-normal outline-none focus:border-[#527a6a] focus:ring-2 focus:ring-[#dce9df]"
             />
           </label>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+            className="w-full rounded-lg bg-[#315c4d] px-4 py-3 font-semibold text-white hover:bg-[#25483c] disabled:opacity-60"
           >
             {isSubmitting ? 'Updating…' : 'Update password'}
           </button>
         </form>
-        <Link href="/login" className="mt-5 inline-block text-sm font-semibold text-blue-700 hover:underline">
+        <Link href="/login" className="mt-5 inline-block text-sm font-medium text-[#315c4d] hover:underline">
           Back to sign in
         </Link>
       </section>

@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { Activity } from 'lucide-react';
 import SignOutButton from '@/app/dashboard/SignOutButton';
 
 export default function PortalHeader({
@@ -13,14 +12,14 @@ export default function PortalHeader({
 }) {
   return (
     <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white">
-            <Activity className="h-5 w-5" />
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#315c4d] text-sm font-bold text-white">
+            M
           </span>
           <span>
             <span className="block text-base font-bold text-slate-950">MedPulse</span>
-            <span className="block text-xs font-medium text-slate-500">{role}</span>
+            <span className="block text-xs text-slate-500">{role}</span>
           </span>
         </Link>
         <div className="flex items-center gap-3">
