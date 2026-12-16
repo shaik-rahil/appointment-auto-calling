@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { getAuthenticatedUser } from '@/lib/auth';
+import { createClient } from '@/utils/supabase/server';
 import { getTodayDateStr, formatKolkataDate, formatKolkataTime, getSlotIso } from '@/lib/dateUtils';
 
 export async function GET() {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
   try {
-    const { data, error } = await supabaseAdmin
+    const supabase = createClient();
+    const { data, error } = await supabase
       .from('appointments')
       .select(`
         id,
@@ -92,7 +99,13 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
   try {
+    const supabase = createClient();
     const body = await req.json();
     const {
       patientName,
@@ -122,7 +135,7 @@ export async function POST(req: Request) {
     let slotId: string | null = null;
     try {
       const { startIso, endIso } = getSlotIso(apptDate, apptTime);
-      const { data: slotData } = await supabaseAdmin
+      const { data: slotData } = await supabase
         .from('doctor_slots')
         .insert({
           doctor_id: doctorId || null,
@@ -139,7 +152,7 @@ export async function POST(req: Request) {
       // Continue
     }
 
-    const { data, error } = await supabaseAdmin.from('appointments').insert({
+    const { data, error } = await supabase.from('appointments').insert({
       patient_name: patientName.trim(),
       phone: cleanPhone,
       age: parsedAge,

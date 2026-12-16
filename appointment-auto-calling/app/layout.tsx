@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Hospital Reception Dashboard · AI Appointments',
-  description: 'Live real-time doctor appointment and voice call desk',
+  title: 'MedPulse · Clinic and Patient Portals',
+  description: 'Secure appointment access for patients, doctors, and clinic staff',
   manifest: '/manifest.json',
 };
 

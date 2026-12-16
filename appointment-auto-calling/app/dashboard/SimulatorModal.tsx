@@ -11,7 +11,7 @@ import {
   Play
 } from 'lucide-react';
 import { Doctor } from './types';
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@/utils/supabase/client';
 
 interface SimulatorModalProps {
   isOpen: boolean;
@@ -41,6 +41,7 @@ export default function SimulatorModal({
     const targetDoc = doctors[0] || { id: 'doc_1', name: 'Dr. Sharma', department: 'Cardiology' };
 
     try {
+      const supabase = createClient();
       if (scenario === 'booking' || scenario === 'urgent_cardio') {
         const patientNames = ['Ananya Deshmukh', 'Vikramaditya Roy', 'Priya Kulkarni', 'Arjun Nambiar', 'Sunita Rao'];
         const chosenPatient = patientNames[Math.floor(Math.random() * patientNames.length)];

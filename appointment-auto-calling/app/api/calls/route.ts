@@ -1,12 +1,19 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase';
+import { getAuthenticatedUser } from '@/lib/auth';
+import { createClient } from '@/utils/supabase/server';
 
 // Real-time call cache (empty by default so only real incoming calls are shown)
 let cachedLogs: any[] = [];
 
 export async function GET() {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
   try {
-    const { data, error } = await supabaseAdmin
+    const supabase = createClient();
+    const { data, error } = await supabase
       .from('call_logs')
       .select('*')
       .order('created_at', { ascending: false })
@@ -23,7 +30,13 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
   try {
+    const supabase = createClient();
     const body = await req.json();
     const newCall = {
       id: body.id || `call_${Date.now()}`,
@@ -42,7 +55,7 @@ export async function POST(req: Request) {
 
     // Attempt push to Supabase
     try {
-      await supabaseAdmin.from('call_logs').upsert({
+      await supabase.from('call_logs').upsert({
         call_id: newCall.call_id,
         phone: newCall.phone,
         duration_sec: newCall.duration_sec,

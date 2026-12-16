@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { parseSpokenDate, parseSpokenTime, getTodayDateStr, getSlotIso } from '@/lib/dateUtils';
+import { validateAgentRequest } from '@/lib/agent-auth';
 
 const CLINIC_SLOTS = [
   '10:00 AM', '10:20 AM', '10:40 AM',
@@ -12,6 +13,11 @@ const CLINIC_SLOTS = [
 ];
 
 export async function POST(req: Request) {
+  const authError = validateAgentRequest(req);
+  if (authError) {
+    return authError;
+  }
+
   try {
     const body = await req.json().catch(() => ({}));
     const { doctor, date, time, patient_name, phone, call_id, age, is_emergency, emergency, priority, reason, symptoms } = body;

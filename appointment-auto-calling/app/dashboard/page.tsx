@@ -42,6 +42,7 @@ import VoiceCallsView from './VoiceCallsView';
 import CallDetailModal from './CallDetailModal';
 import SimulatorModal from './SimulatorModal';
 import EmergencyView from './EmergencyView';
+import SignOutButton from './SignOutButton';
 
 interface Toast {
   id: string;
@@ -552,6 +553,7 @@ export default function DashboardPage() {
                 <p className="text-[10px] text-slate-400 font-medium">({adminSettings.adminRole})</p>
               </div>
             </button>
+            <SignOutButton />
           </div>
         </header>
 

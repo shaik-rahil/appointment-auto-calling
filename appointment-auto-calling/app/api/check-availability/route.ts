@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { parseSpokenDate, getTodayDateStr, formatKolkataTime } from '@/lib/dateUtils';
+import { validateAgentRequest } from '@/lib/agent-auth';
 
 // Standard clinic appointment time slots (20-minute consultation intervals)
 const CLINIC_SLOTS = [
@@ -13,6 +14,11 @@ const CLINIC_SLOTS = [
 ];
 
 export async function POST(req: Request) {
+  const authError = validateAgentRequest(req);
+  if (authError) {
+    return authError;
+  }
+
   try {
     const body = await req.json().catch(() => ({}));
     const doctorInput = body.doctor || 'Dr. Rahul Sharma';

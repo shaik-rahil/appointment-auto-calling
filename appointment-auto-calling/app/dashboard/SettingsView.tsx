@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Settings, Building, Clock, RefreshCw, CheckCircle2, User } from 'lucide-react';
 import { AdminPortalSettings } from './types';
+import StaffInviteForm from './StaffInviteForm';
 
 interface SettingsViewProps {
   onResetData: () => void;
@@ -156,6 +157,8 @@ export default function SettingsView({ onResetData, adminSettings, onUpdateAdmin
           </button>
         </div>
       </form>
+
+      <StaffInviteForm />
 
       {/* Database demo reset */}
       <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex items-center justify-between">

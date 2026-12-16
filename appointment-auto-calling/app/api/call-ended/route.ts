@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { parseSpokenDate, parseSpokenTime, getTodayDateStr, getSlotIso } from '@/lib/dateUtils';
+import { validateAgentRequest } from '@/lib/agent-auth';
 
 export async function POST(req: Request) {
+  const authError = validateAgentRequest(req);
+  if (authError) {
+    return authError;
+  }
+
   try {
     const payload = await req.json().catch(() => ({}));
     console.log('Call ended webhook received:', JSON.stringify(payload, null, 2));

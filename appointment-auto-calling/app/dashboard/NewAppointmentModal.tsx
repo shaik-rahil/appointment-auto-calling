@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { X, Calendar, Clock, User, Phone, Stethoscope, FileText, CheckCircle2 } from 'lucide-react';
 import { Doctor } from './types';
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@/utils/supabase/client';
 
 interface NewAppointmentModalProps {
   isOpen: boolean;
@@ -77,6 +77,7 @@ export default function NewAppointmentModal({
       };
 
       // Try inserting into Supabase
+      const supabase = createClient();
       const { data, error: dbError } = await supabase
         .from('appointments')
         .insert({
