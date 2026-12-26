@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabaseConfig } from '@/lib/supabase-config';
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { url, key } = getSupabaseConfig();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
