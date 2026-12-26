@@ -11,7 +11,6 @@ import {
   CheckCircle2, 
   ArrowRight,
   Filter,
-  Sparkles,
   RefreshCw
 } from 'lucide-react';
 import { CallLog } from './types';
@@ -20,14 +19,12 @@ interface VoiceCallsViewProps {
   calls: CallLog[];
   onSelectCall: (call: CallLog) => void;
   onRefresh: () => void;
-  onSimulateCall?: () => void;
 }
 
 export default function VoiceCallsView({
   calls,
   onSelectCall,
   onRefresh,
-  onSimulateCall,
 }: VoiceCallsViewProps) {
   const [filterOutcome, setFilterOutcome] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -84,18 +81,18 @@ export default function VoiceCallsView({
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              AI TELEPHONY DESK
+              CALL RECORDS
             </span>
             <span className="flex items-center gap-1.5 text-[11px] font-bold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-              Live Call Capturing
+              Clinic call history
             </span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1">
-            Voice Conversations & Call Transcripts
+            Calls and transcripts
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Real-time phone conversations handled by the AI voice agent, including transcripts and bookings.
+            Review saved call activity, transcripts, and appointment outcomes.
           </p>
         </div>
 
@@ -105,18 +102,9 @@ export default function VoiceCallsView({
             className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Sync Live Calls</span>
+            <span>Refresh records</span>
           </button>
 
-          {onSimulateCall && (
-            <button
-              onClick={onSimulateCall}
-              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-xs rounded-xl shadow-sm hover:from-blue-700 hover:to-indigo-700 transition flex items-center gap-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-blue-200" />
-              <span>Simulate Real Phone Call</span>
-            </button>
-          )}
         </div>
       </div>
 

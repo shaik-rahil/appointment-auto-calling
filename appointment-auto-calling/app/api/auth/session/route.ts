@@ -6,5 +6,8 @@ export async function GET() {
   if (!access) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-  return NextResponse.json({ email: access.user.email || '' });
+  return NextResponse.json({
+    email: access.user.email || '',
+    role: access.role,
+  });
 }

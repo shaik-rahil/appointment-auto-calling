@@ -142,7 +142,7 @@ export default function DoctorManagement({
   const handleSaveDoctor = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.phone) {
-      alert('Please fill out the doctor name and contact number.');
+      alert('Please enter the doctor name and contact number.');
       return;
     }
 
@@ -156,7 +156,7 @@ export default function DoctorManagement({
         name: formData.name || '',
         specialization: formData.specialization || 'General Physician',
         phone: formData.phone || '',
-        email: formData.email || `${(formData.name || 'doctor').toLowerCase().replace(/[^a-z]/g, '')}@medpulse.clinic`,
+        email: formData.email || '',
         consultationTimings: formData.consultationTimings || 'Mon-Fri: 09:00 AM – 01:00 PM',
         status: (formData.status as DoctorStatus) || 'Available',
         room: formData.room || 'Rm 101',
@@ -224,7 +224,7 @@ export default function DoctorManagement({
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-3xl font-black text-slate-900">{totalRegistered}</span>
-              <span className="text-xs font-bold text-blue-600">+3 this month</span>
+              <span className="text-xs font-medium text-slate-500">clinic records</span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
@@ -256,7 +256,7 @@ export default function DoctorManagement({
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-3xl font-black text-slate-900">{onLeaveCount}</span>
-              <span className="text-xs font-bold text-amber-600">3 return Mon</span>
+              <span className="text-xs font-medium text-slate-500">current status</span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
@@ -272,7 +272,7 @@ export default function DoctorManagement({
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-3xl font-black text-slate-900">{unavailableCount}</span>
-              <span className="text-xs font-bold text-rose-600">Bookings locked</span>
+              <span className="text-xs font-medium text-slate-500">current status</span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
@@ -519,7 +519,7 @@ export default function DoctorManagement({
                   <input
                     type="text"
                     required
-                    placeholder="Dr. Eleanor Vance"
+                    placeholder="Doctor name"
                     value={formData.name || ''}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl font-medium"
@@ -570,7 +570,7 @@ export default function DoctorManagement({
                   <input
                     type="email"
                     required
-                    placeholder="doctor@medpulse.clinic"
+                    placeholder="doctor@example.com"
                     value={formData.email || ''}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl"

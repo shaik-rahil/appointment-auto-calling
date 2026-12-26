@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { getAuthErrorMessage } from '@/lib/authError';
 import { createClient } from '@/utils/supabase/client';
 
 export default function UpdatePasswordPage() {
@@ -16,17 +17,22 @@ export default function UpdatePasswordPage() {
     setError('');
     setIsSubmitting(true);
 
-    const supabase = createClient();
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    try {
+      const supabase = createClient();
+      const { error: updateError } = await supabase.auth.updateUser({ password });
 
-    if (updateError) {
-      setError(updateError.message);
+      if (updateError) {
+        setError(getAuthErrorMessage(updateError, 'Could not update your password. Please try again.'));
+        return;
+      }
+
+      router.replace('/');
+      router.refresh();
+    } catch (updateFailure) {
+      setError(getAuthErrorMessage(updateFailure, 'Could not update your password. Check your connection and try again.'));
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-
-    router.replace('/');
-    router.refresh();
   };
 
   return (

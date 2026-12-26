@@ -1,17 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Settings, Building, Clock, RefreshCw, CheckCircle2, User } from 'lucide-react';
+import { Settings, Building, Clock, CheckCircle2, User } from 'lucide-react';
 import { AdminPortalSettings } from './types';
 import StaffInviteForm from './StaffInviteForm';
 
 interface SettingsViewProps {
-  onResetData: () => void;
   adminSettings: AdminPortalSettings;
   onUpdateAdminSettings: (next: AdminPortalSettings) => void;
 }
 
-export default function SettingsView({ onResetData, adminSettings, onUpdateAdminSettings }: SettingsViewProps) {
+export default function SettingsView({ adminSettings, onUpdateAdminSettings }: SettingsViewProps) {
   const [hospitalName, setHospitalName] = useState(adminSettings.clinicName);
   const [portalSubtitle, setPortalSubtitle] = useState(adminSettings.portalSubtitle);
   const [adminName, setAdminName] = useState(adminSettings.adminName);
@@ -33,10 +32,10 @@ export default function SettingsView({ onResetData, adminSettings, onUpdateAdmin
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdateAdminSettings({
-      clinicName: hospitalName.trim() || 'Raghuram Children Hospital',
-      portalSubtitle: portalSubtitle.trim() || 'Health Admin Portal',
-      adminName: adminName.trim() || 'Dr. Eleanor Vance',
-      adminRole: adminRole.trim() || 'Admin',
+      clinicName: hospitalName.trim() || 'MedPulse Clinic',
+      portalSubtitle: portalSubtitle.trim() || 'Clinic staff workspace',
+      adminName: adminName.trim() || 'Clinic administrator',
+      adminRole: adminRole.trim() || 'Staff',
       contactPhone: contactPhone.trim(),
       address: address.trim(),
     });
@@ -160,26 +159,6 @@ export default function SettingsView({ onResetData, adminSettings, onUpdateAdmin
 
       <StaffInviteForm />
 
-      {/* Database demo reset */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex items-center justify-between">
-        <div>
-          <h4 className="text-sm font-bold text-slate-800">Restore Sample Demo Data</h4>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Reset doctors and appointments back to the clean November 2026 demo state.
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            if (confirm('Reset all doctors and appointments to default sample data?')) {
-              onResetData();
-            }
-          }}
-          className="px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-2"
-        >
-          <RefreshCw className="w-4 h-4" />
-          <span>Reset Demo Data</span>
-        </button>
-      </div>
     </div>
   );
 }

@@ -10,7 +10,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Patient sign-in is required.' }, { status: 401 });
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const [{ data: doctors, error: doctorError }, { data: rows, error: appointmentError }] = await Promise.all([
     supabase
       .from('doctors')
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Choose a valid appointment date and time.' }, { status: 400 });
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from('appointments')
     .insert({

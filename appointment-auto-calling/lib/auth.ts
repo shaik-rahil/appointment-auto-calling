@@ -3,7 +3,7 @@ import { createClient } from '@/utils/supabase/server';
 export type ClinicRole = 'staff' | 'doctor' | 'patient';
 
 export async function getAuthenticatedAccess() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
 
   if (error && error.name !== 'AuthSessionMissingError') {

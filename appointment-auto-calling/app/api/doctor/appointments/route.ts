@@ -9,7 +9,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Doctor sign-in is required.' }, { status: 401 });
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const [{ data: doctor, error: doctorError }, { data: rows, error: appointmentError }] = await Promise.all([
     supabase
       .from('doctors')

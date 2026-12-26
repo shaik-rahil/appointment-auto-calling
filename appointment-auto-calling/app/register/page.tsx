@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { getAuthErrorMessage } from '@/lib/authError';
 import { createClient } from '@/utils/supabase/client';
 
 export default function PatientRegistrationPage() {
@@ -22,30 +23,34 @@ export default function PatientRegistrationPage() {
     setMessage('');
     setIsSubmitting(true);
 
-    const supabase = createClient();
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: { full_name: fullName.trim(), phone: phone.trim() },
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fpatient`,
-      },
-    });
+    try {
+      const supabase = createClient();
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { full_name: fullName.trim(), phone: phone.trim() },
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fpatient`,
+        },
+      });
 
-    if (signUpError) {
-      setError(signUpError.message);
+      if (signUpError) {
+        setError(getAuthErrorMessage(signUpError, 'Could not create your account. Please try again.'));
+        return;
+      }
+
+      if (data.session) {
+        router.replace('/patient');
+        router.refresh();
+        return;
+      }
+
+      setMessage('Supabase did not start a session. To let new users sign in without email confirmation, turn off “Confirm email” in the Supabase Email provider settings. If this email is already registered, go to sign in instead.');
+    } catch (signUpFailure) {
+      setError(getAuthErrorMessage(signUpFailure, 'Could not create your account. Check your connection and try again.'));
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-
-    if (data.session) {
-      router.replace('/');
-      router.refresh();
-      return;
-    }
-
-    setMessage('Your account has been created. Check your email to confirm your address, then sign in.');
-    setIsSubmitting(false);
   };
 
   return (

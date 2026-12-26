@@ -4,7 +4,7 @@ import { createClient } from '@/utils/supabase/server';
 
 const allowedStatuses = ['confirmed', 'arrived', 'completed', 'cancelled'] as const;
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const access = await getAuthenticatedAccess();
   if (!access || access.role !== 'doctor' || !access.doctorId) {
     return NextResponse.json({ error: 'Doctor sign-in is required.' }, { status: 401 });
@@ -24,11 +24,12 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: 'Choose a valid appointment status.' }, { status: 400 });
   }
 
-  const supabase = createClient();
+  const { id } = await params;
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from('appointments')
     .update({ status: body.status })
-    .eq('id', params.id)
+    .eq('id', id)
     .eq('doctor_id', access.doctorId)
     .select('id')
     .maybeSingle();

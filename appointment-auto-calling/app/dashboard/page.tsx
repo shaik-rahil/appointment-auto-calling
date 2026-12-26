@@ -12,22 +12,13 @@ import {
   Clock,
   Search,
   Bell,
-  Activity,
   User,
   PhoneCall,
-  Sparkles,
   Siren,
   Edit,
   X
 } from 'lucide-react';
 import { ActiveModule, Doctor, Appointment, AppointmentStatus, DoctorStatus, CallLog, AdminPortalSettings } from './types';
-import { 
-  loadStoredDoctors, 
-  saveStoredDoctors, 
-  loadStoredAppointments, 
-  saveStoredAppointments,
-  resetDemoData 
-} from './dataStore';
 import { getTodayDateStr, formatDisplayDate } from '@/lib/dateUtils';
 
 import Sidebar from './Sidebar';
@@ -40,7 +31,6 @@ import SettingsView from './SettingsView';
 import BookingModal from './BookingModal';
 import VoiceCallsView from './VoiceCallsView';
 import CallDetailModal from './CallDetailModal';
-import SimulatorModal from './SimulatorModal';
 import EmergencyView from './EmergencyView';
 import SignOutButton from './SignOutButton';
 
@@ -61,8 +51,9 @@ export default function DashboardPage() {
   const [callLogs, setCallLogs] = useState<CallLog[]>([]);
   const [selectedCall, setSelectedCall] = useState<CallLog | null>(null);
   const [isCallDetailOpen, setIsCallDetailOpen] = useState(false);
-  const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [dataError, setDataError] = useState('');
+  const [currentAdminEmail, setCurrentAdminEmail] = useState('');
 
   // Global Booking Modal
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -72,12 +63,12 @@ export default function DashboardPage() {
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [isAdminEditOpen, setIsAdminEditOpen] = useState(false);
   const [adminSettings, setAdminSettings] = useState<AdminPortalSettings>({
-    clinicName: 'Raghuram Children Hospital',
-    portalSubtitle: 'Health Admin Portal',
-    adminName: 'Dr. Eleanor Vance',
-    adminRole: 'Admin',
-    contactPhone: '+91 6309669339',
-    address: 'Hyderabad, Telangana',
+    clinicName: 'MedPulse Clinic',
+    portalSubtitle: 'Clinic staff workspace',
+    adminName: 'Clinic administrator',
+    adminRole: 'Staff',
+    contactPhone: '',
+    address: '',
   });
   const [adminDraft, setAdminDraft] = useState<AdminPortalSettings>(adminSettings);
 
@@ -98,156 +89,162 @@ export default function DashboardPage() {
     }, 4000);
   };
 
-  // Sync Calls & Backend Appointments
+  // Load the staff workspace from the authenticated clinic APIs.
   const syncServerData = useCallback(async () => {
     try {
-      // 1. Fetch live voice calls from telephony / call-ended webhook
-      const callsRes = await fetch('/api/calls');
-      if (callsRes.ok) {
-        const data = await callsRes.json();
-        if (data.calls && Array.isArray(data.calls)) {
-          setCallLogs(data.calls);
-        }
+      const [callsResponse, appointmentsResponse, doctorsResponse, sessionResponse] = await Promise.all([
+        fetch('/api/calls', { cache: 'no-store' }),
+        fetch('/api/appointments', { cache: 'no-store' }),
+        fetch('/api/staff/doctors', { cache: 'no-store' }),
+        fetch('/api/auth/session', { cache: 'no-store' }),
+      ]);
+      const [callsResult, appointmentsResult, doctorsResult, sessionResult] = await Promise.all([
+        callsResponse.json(),
+        appointmentsResponse.json(),
+        doctorsResponse.json(),
+        sessionResponse.json(),
+      ]);
+      const failedResponse = [
+        [callsResponse, callsResult],
+        [appointmentsResponse, appointmentsResult],
+        [doctorsResponse, doctorsResult],
+        [sessionResponse, sessionResult],
+      ].find(([response]) => !(response as Response).ok);
+      if (failedResponse) {
+        const [response, result] = failedResponse as [Response, { error?: string }];
+        throw new Error(result.error || `Clinic data request failed (${response.status}).`);
       }
 
-      // 2. Fetch live appointments from database
-      const apptRes = await fetch('/api/appointments');
-      if (apptRes.ok) {
-        const apptData = await apptRes.json();
-        if (apptData.appointments && Array.isArray(apptData.appointments) && apptData.appointments.length > 0) {
-          setAppointments((prev) => {
-            const merged = [...apptData.appointments];
-            prev.forEach((localAppt) => {
-              if (!merged.some((m) => m.id === localAppt.id)) {
-                merged.push(localAppt);
-              }
-            });
-            saveStoredAppointments(merged);
-            return merged;
-          });
-        }
-      }
-    } catch (e) {
-      // Quiet background sync fail
+      setCallLogs(Array.isArray(callsResult.calls) ? callsResult.calls : []);
+      setAppointments(Array.isArray(appointmentsResult.appointments) ? appointmentsResult.appointments : []);
+      setDoctors(Array.isArray(doctorsResult.doctors) ? doctorsResult.doctors : []);
+      setCurrentAdminEmail(sessionResult.email || '');
+      setDataError('');
+    } catch (error) {
+      console.error('Unable to load clinic workspace:', error);
+      setDataError(error instanceof Error ? error.message : 'Could not load clinic records. Try again.');
     }
   }, []);
 
-  // Load persistent data & start real-time sync loop
+  // Restore non-clinical display preferences, then poll for clinic records.
   useEffect(() => {
-    const loadedDocs = loadStoredDoctors();
-    const loadedAppts = loadStoredAppointments();
-    setDoctors(loadedDocs);
-    setAppointments(loadedAppts);
+    let isMounted = true;
     try {
       const savedAdmin = localStorage.getItem('medpulse_admin_settings');
       if (savedAdmin) {
         const parsed = JSON.parse(savedAdmin);
         setAdminSettings((prev) => ({ ...prev, ...parsed }));
       }
-    } catch (e) {}
-    setIsLoaded(true);
+    } catch (error) {
+      console.error('Unable to restore clinic display preferences:', error);
+    }
 
-    syncServerData();
+    fetch('/api/auth/session', { cache: 'no-store' })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((session) => {
+        if (isMounted && session?.email) setCurrentAdminEmail(session.email);
+      })
+      .catch((error) => console.error('Unable to load staff account details:', error));
 
-    // Poll every 7 seconds so incoming calls & appointments capture automatically
-    const timer = setInterval(() => {
-      syncServerData();
-    }, 7000);
+    void syncServerData().finally(() => {
+      if (isMounted) setIsLoaded(true);
+    });
+    const timer = setInterval(() => void syncServerData(), 30000);
 
-    return () => clearInterval(timer);
+    return () => {
+      isMounted = false;
+      clearInterval(timer);
+    };
   }, [syncServerData]);
 
   // Doctors Handlers
-  const handleUpdateDoctor = (updated: Doctor) => {
-    setDoctors((prev) => {
-      const next = prev.map((d) => (d.id === updated.id ? updated : d));
-      saveStoredDoctors(next);
-      return next;
-    });
-    showToast('Doctor Updated', `${updated.name} availability is now set to "${updated.status}"`);
+  const handleUpdateDoctor = async (updated: Doctor) => {
+    try {
+      const response = await fetch('/api/staff/doctors', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not update this doctor.');
+      setDoctors((prev) => prev.map((doctor) => doctor.id === updated.id ? result.doctor : doctor));
+      showToast('Doctor Updated', `${updated.name} has been updated.`);
+    } catch (error) {
+      showToast('Doctor Update Failed', error instanceof Error ? error.message : 'Could not update this doctor.', 'warning');
+    }
   };
 
-  const handleUpdateDoctorStatus = (id: string, status: DoctorStatus) => {
-    setDoctors((prev) => {
-      const next = prev.map((d) => (d.id === id ? { ...d, status } : d));
-      saveStoredDoctors(next);
-      return next;
-    });
-    const doc = doctors.find((d) => d.id === id);
-    showToast('Availability Updated', doc ? `${doc.name} status is now ${status}` : `Status updated to ${status}`);
+  const handleUpdateDoctorStatus = async (id: string, status: DoctorStatus) => {
+    const doctor = doctors.find((item) => item.id === id);
+    if (!doctor) return;
+    await handleUpdateDoctor({ ...doctor, status });
   };
 
-  const handleAddDoctor = (newDoc: Doctor) => {
-    setDoctors((prev) => {
-      const next = [newDoc, ...prev];
-      saveStoredDoctors(next);
-      return next;
-    });
-    showToast('Doctor Registered', `${newDoc.name} (${newDoc.specialization}) added to clinic registry.`);
+  const handleAddDoctor = async (newDoc: Doctor) => {
+    try {
+      const response = await fetch('/api/staff/doctors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newDoc),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not add this doctor.');
+      setDoctors((prev) => [result.doctor, ...prev]);
+      showToast('Doctor Registered', `${newDoc.name} was added to the clinic registry.`);
+    } catch (error) {
+      showToast('Doctor Registration Failed', error instanceof Error ? error.message : 'Could not add this doctor.', 'warning');
+    }
   };
 
-  const handleDeleteDoctor = (id: string) => {
-    const target = doctors.find((d) => d.id === id);
-    setDoctors((prev) => {
-      const next = prev.filter((d) => d.id !== id);
-      saveStoredDoctors(next);
-      return next;
-    });
-    showToast('Doctor Removed', target ? `${target.name} has been removed` : 'Doctor removed', 'info');
+  const handleDeleteDoctor = async (id: string) => {
+    try {
+      const response = await fetch(`/api/staff/doctors?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not remove this doctor.');
+      setDoctors((prev) => prev.filter((doctor) => doctor.id !== id));
+      showToast('Doctor Removed', 'Doctor record removed from the clinic registry.', 'info');
+    } catch (error) {
+      showToast('Doctor Removal Failed', error instanceof Error ? error.message : 'Could not remove this doctor.', 'warning');
+    }
   };
 
   // Appointments Handlers
   const handleSaveAppointment = async (appt: Appointment) => {
-    setAppointments((prev) => {
-      const exists = prev.some((a) => a.id === appt.id);
-      let next: Appointment[];
-      if (exists) {
-        next = prev.map((a) => (a.id === appt.id ? appt : a));
-        showToast('Appointment Updated', `Appointment for ${appt.patientName} saved.`);
-      } else {
-        next = [appt, ...prev];
-        showToast('Appointment Booked', `Confirmed booking for ${appt.patientName} with ${appt.doctorName} at ${appt.time}.`);
-      }
-      saveStoredAppointments(next);
-      return next;
-    });
-
-    // Also push to /api/appointments so backend captures it
     try {
-      await fetch('/api/appointments', {
+      const response = await fetch('/api/appointments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(appt),
       });
-    } catch (e) {
-      // Ignored
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not save this appointment.');
+      setAppointments((previous) => [result.appointment, ...previous]);
+      showToast('Appointment Booked', `Appointment for ${appt.patientName} was saved.`);
+    } catch (error) {
+      showToast('Appointment Not Saved', error instanceof Error ? error.message : 'Could not save this appointment.', 'warning');
     }
   };
 
-  const handleUpdateApptStatus = (id: string, status: AppointmentStatus) => {
-    setAppointments((prev) => {
-      const target = prev.find((a) => a.id === id);
-      const next = prev.map((a) => (a.id === id ? { ...a, status } : a));
-      saveStoredAppointments(next);
-      showToast('Status Updated', target ? `${target.patientName} marked as ${status}` : `Marked as ${status}`);
-      return next;
-    });
+  const handleUpdateApptStatus = async (id: string, status: AppointmentStatus) => {
+    try {
+      const response = await fetch('/api/appointments', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not update this appointment.');
+      setAppointments((previous) => previous.map((appointment) =>
+        appointment.id === id ? { ...appointment, status } : appointment
+      ));
+      showToast('Status Updated', 'Appointment status saved.');
+    } catch (error) {
+      showToast('Appointment Update Failed', error instanceof Error ? error.message : 'Could not update this appointment.', 'warning');
+    }
   };
 
   const handleDeleteAppointment = (id: string) => {
-    setAppointments((prev) => {
-      const next = prev.filter((a) => a.id !== id);
-      saveStoredAppointments(next);
-      showToast('Appointment Cancelled', 'Appointment was removed from schedule', 'info');
-      return next;
-    });
-  };
-
-  const handleResetData = () => {
-    const res = resetDemoData();
-    setDoctors(res.doctors);
-    setAppointments(res.appointments);
-    showToast('Data Restored', 'Demo doctors and appointments reloaded to default sample state.');
+    void handleUpdateApptStatus(id, 'Cancelled');
   };
 
   const handleBookForPatient = () => {
@@ -257,39 +254,6 @@ export default function DashboardPage() {
   const handleSelectCall = (call: CallLog) => {
     setSelectedCall(call);
     setIsCallDetailOpen(true);
-  };
-
-  const handleSimulatedBooking = (booking: any) => {
-    const newAppt: Appointment = {
-      id: booking.id || `appt_${Date.now()}`,
-      patientName: booking.patient_name,
-      patientPhone: booking.phone,
-      doctorId: booking.doctor_id || doctors[0]?.id || 'doc-101',
-      doctorName: booking.doctors?.name || doctors[0]?.name || 'Dr. Rahul Sharma',
-      doctorSpecialization: booking.doctors?.department || 'Cardiology',
-      date: todayStr,
-      time: '11:00 AM',
-      reason: 'Booked via AI Voice Call',
-      status: 'Confirmed',
-      createdAt: new Date().toISOString(),
-      source: 'Bolna Voice AI',
-    };
-    handleSaveAppointment(newAppt);
-  };
-
-  const handleSimulatedCall = (call: any) => {
-    const newLog: CallLog = {
-      id: call.id,
-      call_id: call.call_id,
-      phone: call.phone,
-      duration_sec: call.duration_sec,
-      summary: call.summary,
-      transcript: call.transcript,
-      outcome: call.outcome,
-      created_at: call.created_at,
-    };
-    setCallLogs((prev) => [newLog, ...prev]);
-    showToast('Voice Call Captured', `New telephone call from +91 ${newLog.phone} transcribed.`);
   };
 
   if (!isLoaded) {
@@ -316,12 +280,15 @@ export default function DashboardPage() {
     setAdminSettings(next);
     try {
       localStorage.setItem('medpulse_admin_settings', JSON.stringify(next));
-    } catch (e) {}
+    } catch (error) {
+      console.error('Unable to save clinic display preferences:', error);
+      showToast('Preferences Not Saved', 'Could not save the portal settings on this device.', 'warning');
+      return;
+    }
     showToast('Portal Updated', `${next.clinicName} · ${next.adminName} saved.`);
   };
 
-  const adminInitials = adminSettings.adminName
-    .replace(/^Dr\.\s*/i, '')
+  const adminInitials = (currentAdminEmail || adminSettings.adminName)
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -438,22 +405,6 @@ export default function DashboardPage() {
 
           {/* Right Header Status, Date, Notification, User Profile */}
           <div className="flex items-center gap-3 sm:gap-4 ml-auto">
-            {/* Quick Test Voice Call Button */}
-            <button
-              onClick={() => setIsSimulatorOpen(true)}
-              className="hidden sm:flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-blue-200" />
-              <span>Simulate Voice Call</span>
-            </button>
-
-            {/* ACTIVE OPERATION badge */}
-            <div className="hidden md:flex items-center gap-2 bg-blue-50/80 border border-blue-200/80 px-3 py-1.5 rounded-full text-blue-700 text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              ACTIVE OPERATION
-            </div>
-
-            {/* Dynamic Real-World Date Display */}
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-xl">
               <CalendarIcon className="w-3.5 h-3.5 text-blue-600" />
               <span>Today, {formatDisplayDate()}</span>
@@ -533,24 +484,24 @@ export default function DashboardPage() {
               )}
             </div>
 
-            {/* Editable User Avatar + Name */}
+            {/* Signed-in staff account */}
             <button
               onClick={() => {
                 setAdminDraft(adminSettings);
                 setIsAdminEditOpen(true);
               }}
               className="flex items-center gap-2.5 pl-2 pr-2 py-1 border-l border-slate-200 hover:bg-slate-50 rounded-xl transition"
-              title="Edit Admin & Portal Details"
+              title="Edit clinic display settings"
             >
               <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-600 to-amber-700 text-white font-bold flex items-center justify-center text-xs shadow-2xs">
                 {adminInitials}
               </div>
               <div className="hidden lg:block text-left">
                 <p className="text-xs font-extrabold text-slate-900 leading-tight flex items-center gap-1">
-                  <span>{adminSettings.adminName}</span>
+                  <span>{currentAdminEmail || 'Clinic staff'}</span>
                   <Edit className="w-3 h-3 text-slate-400" />
                 </p>
-                <p className="text-[10px] text-slate-400 font-medium">({adminSettings.adminRole})</p>
+                <p className="text-[10px] text-slate-400 font-medium">Clinic staff</p>
               </div>
             </button>
             <SignOutButton />
@@ -559,6 +510,18 @@ export default function DashboardPage() {
 
         {/* Dynamic Module Body */}
         <main className="flex-1 p-6 sm:p-8 max-w-7xl w-full mx-auto">
+          {dataError && (
+            <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              <span>{dataError}</span>
+              <button
+                type="button"
+                onClick={() => void syncServerData()}
+                className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+              >
+                Retry
+              </button>
+            </div>
+          )}
           {activeModule === 'dashboard' && (
             <DashboardOverview
               doctors={doctors}
@@ -595,7 +558,6 @@ export default function DashboardPage() {
               calls={callLogs}
               onSelectCall={handleSelectCall}
               onRefresh={syncServerData}
-              onSimulateCall={() => setIsSimulatorOpen(true)}
             />
           )}
 
@@ -625,7 +587,6 @@ export default function DashboardPage() {
 
           {activeModule === 'settings' && (
             <SettingsView
-              onResetData={handleResetData}
               adminSettings={adminSettings}
               onUpdateAdminSettings={handleUpdateAdminSettings}
             />
@@ -652,15 +613,6 @@ export default function DashboardPage() {
           setIsCallDetailOpen(false);
           setIsBookingModalOpen(true);
         }}
-      />
-
-      {/* Phone Call Simulator Modal */}
-      <SimulatorModal
-        isOpen={isSimulatorOpen}
-        onClose={() => setIsSimulatorOpen(false)}
-        doctors={doctors}
-        onSimulatedBooking={handleSimulatedBooking}
-        onSimulatedCall={handleSimulatedCall}
       />
 
       {/* Edit Admin & Portal Modal */}

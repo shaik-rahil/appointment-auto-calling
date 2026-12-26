@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
+import { getAuthErrorMessage } from '@/lib/authError';
 import { createClient } from '@/utils/supabase/client';
 
 export default function ResetPasswordPage() {
@@ -16,17 +17,22 @@ export default function ResetPasswordPage() {
     setError('');
     setIsSubmitting(true);
 
-    const supabase = createClient();
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/auth/callback?next=%2Fupdate-password`,
-    });
+    try {
+      const supabase = createClient();
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/callback?next=%2Fupdate-password`,
+      });
 
-    if (resetError) {
-      setError(resetError.message);
-    } else {
-      setMessage('If an account exists for that email, a password reset link has been sent.');
+      if (resetError) {
+        setError(getAuthErrorMessage(resetError, 'Could not send the reset link. Please try again.'));
+      } else {
+        setMessage('If an account exists for that email, a password reset link has been sent.');
+      }
+    } catch (resetFailure) {
+      setError(getAuthErrorMessage(resetFailure, 'Could not send the reset link. Check your connection and try again.'));
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   return (

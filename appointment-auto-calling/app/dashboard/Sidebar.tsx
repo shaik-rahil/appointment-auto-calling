@@ -148,7 +148,7 @@ export default function Sidebar({
                 SYSTEM STATUS
               </p>
               <p className="text-xs font-bold text-slate-700 mt-0.5">
-                HIPAA Secure v2.4
+                Staff access protected
               </p>
             </div>
             <ShieldCheck className="w-4 h-4 text-blue-600" />

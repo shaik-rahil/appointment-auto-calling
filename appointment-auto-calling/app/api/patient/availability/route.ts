@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   }
   const startIso = dayStart.toISOString();
   const endIso = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000 - 1).toISOString();
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: doctor, error: doctorError } = await supabase
     .from('doctors')

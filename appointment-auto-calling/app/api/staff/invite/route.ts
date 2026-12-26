@@ -9,7 +9,7 @@ export async function GET() {
     return NextResponse.json({ error: 'You must be signed in as clinic staff.' }, { status: 401 });
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from('doctors')
     .select('id, name, email')

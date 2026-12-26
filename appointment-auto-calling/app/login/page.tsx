@@ -3,29 +3,19 @@
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Building2, Stethoscope, UserRound } from 'lucide-react';
+import { getAuthErrorMessage } from '@/lib/authError';
 import { createClient } from '@/utils/supabase/client';
 
 type LoginRole = 'patient' | 'doctor' | 'staff';
 
-const roleDetails: Record<LoginRole, { title: string; description: string }> = {
-  patient: {
-    title: 'Patient access',
-    description: 'Book appointments and review upcoming clinic visits.',
-  },
-  doctor: {
-    title: 'Doctor access',
-    description: 'Review your schedule and update appointment progress.',
-  },
-  staff: {
-    title: 'Staff access',
-    description: 'Manage appointments, doctors, and clinic operations.',
-  },
+const portalByRole: Record<LoginRole, string> = {
+  patient: '/patient',
+  doctor: '/doctor',
+  staff: '/dashboard',
 };
 
 export default function LoginPage() {
   const router = useRouter();
-  const [role, setRole] = useState<LoginRole>('patient');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -42,27 +32,45 @@ export default function LoginPage() {
     setError('');
     setIsSubmitting(true);
 
-    const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    try {
+      const supabase = createClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
-    if (signInError) {
-      setError(signInError.message);
+      if (signInError) {
+        setError(getAuthErrorMessage(signInError, 'Could not sign in. Please try again.'));
+        return;
+      }
+
+      const response = await fetch('/api/auth/session', { cache: 'no-store' });
+      let session: { role?: LoginRole; error?: string };
+      try {
+        session = await response.json();
+      } catch {
+        await supabase.auth.signOut();
+        throw new Error('Your password was accepted, but the clinic could not verify your account. Please try again later.');
+      }
+
+      if (!response.ok || !session.role || !(session.role in portalByRole)) {
+        await supabase.auth.signOut();
+        setError(
+          response.status === 401
+            ? 'This account has no clinic access yet. Ask the clinic administrator to set it up.'
+            : session.error || 'We could not verify this account. Please try again later.'
+        );
+        return;
+      }
+
+      router.replace(portalByRole[session.role]);
+      router.refresh();
+    } catch (signInFailure) {
+      setError(getAuthErrorMessage(signInFailure, 'Could not sign in. Check your connection and try again.'));
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-
-    router.replace('/');
-    router.refresh();
   };
-
-  const roleOptions: { id: LoginRole; label: string; icon: typeof UserRound }[] = [
-    { id: 'patient', label: 'Patient', icon: UserRound },
-    { id: 'doctor', label: 'Doctor', icon: Stethoscope },
-    { id: 'staff', label: 'Clinic staff', icon: Building2 },
-  ];
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f3f5f2] px-4 py-10 sm:px-6">
@@ -75,15 +83,15 @@ export default function LoginPage() {
             <span className="text-lg font-bold tracking-tight text-slate-900">MedPulse</span>
           </div>
           <div className="my-auto py-16">
-            <p className="text-sm font-semibold text-[#315c4d]">{roleDetails[role].title}</p>
+            <p className="text-sm font-semibold text-[#315c4d]">Clinic portal</p>
             <h1 className="mt-3 max-w-xs text-3xl font-semibold leading-tight tracking-tight text-slate-900">
-              {roleDetails[role].description}
+              Sign in to your account
             </h1>
           </div>
           <div className="space-y-3 border-t border-[#e1e7e1] pt-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Clinic portal</p>
             <p className="text-sm leading-6 text-slate-600">
-              Secure sign-in for patients, doctors, and clinic staff.
+              One sign-in for patients, doctors, and clinic staff.
             </p>
           </div>
         </aside>
@@ -100,30 +108,11 @@ export default function LoginPage() {
             <p className="text-sm font-semibold text-[#315c4d]">Clinic portal</p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Sign in</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Select your account type. Access is determined by the clinic-assigned account role.
+              Enter your email and password. We’ll open the right portal for your account.
             </p>
           </div>
 
-          <div className="mt-7 grid grid-cols-3 gap-1 rounded-xl border border-[#e1e7e1] bg-[#f7f9f6] p-1">
-            {roleOptions.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setRole(id)}
-                aria-pressed={role === id}
-                className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium transition sm:flex-row sm:gap-2 sm:text-sm ${
-                  role === id
-                    ? 'bg-white text-[#315c4d] shadow-sm ring-1 ring-[#e1e7e1]'
-                    : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             {error && (
               <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
                 {error}
@@ -167,18 +156,15 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {role === 'patient' ? (
-            <p className="mt-6 text-center text-sm text-slate-600">
-              New to MedPulse?{' '}
-              <Link href="/register" className="font-semibold text-[#315c4d] hover:underline">
-                Create a patient account
-              </Link>
-            </p>
-          ) : (
-            <p className="mt-6 text-center text-xs leading-5 text-slate-500">
-              Doctor and staff accounts are provided by the clinic administrator.
-            </p>
-          )}
+          <p className="mt-6 text-center text-sm text-slate-600">
+            Patient?{' '}
+            <Link href="/register" className="font-semibold text-[#315c4d] hover:underline">
+              Create an account
+            </Link>
+            <span className="mt-2 block text-xs leading-5 text-slate-500">
+              Doctor and staff accounts are provided by the clinic.
+            </span>
+          </p>
         </div>
       </section>
     </main>

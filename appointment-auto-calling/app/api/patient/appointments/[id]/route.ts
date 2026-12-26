@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedAccess } from '@/lib/auth';
 import { createClient } from '@/utils/supabase/server';
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const access = await getAuthenticatedAccess();
   if (!access || access.role !== 'patient') {
     return NextResponse.json({ error: 'Patient sign-in is required.' }, { status: 401 });
@@ -22,11 +22,12 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: 'Patients can only cancel their own appointments.' }, { status: 400 });
   }
 
-  const supabase = createClient();
+  const { id } = await params;
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from('appointments')
     .update({ status: 'cancelled' })
-    .eq('id', params.id)
+    .eq('id', id)
     .eq('patient_user_id', access.user.id)
     .select('id')
     .maybeSingle();
