@@ -51,6 +51,7 @@ npm start
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | All Supabase features | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | All Supabase features | Public client key; the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` is also supported |
+| `NEXT_PUBLIC_SITE_URL` | Password reset and signup links | Canonical deployed app origin, for example `https://appointment-auto-cal-cdzeekzg.onslate.in` |
 | `SUPABASE_SERVICE_KEY` | Staff/doctor invitations and voice-agent database operations | Server-only Supabase service-role key; never prefix it with `NEXT_PUBLIC_` or commit it |
 | `AGENT_SECRET` | Voice-agent API requests | Shared bearer secret; configure the same value in the app server and voice-agent provider |
 
@@ -61,8 +62,12 @@ The starter file is [`appointment-auto-calling/.env.example`](./appointment-auto
 1. Create a Supabase project and set the URL and publishable (or legacy anon) key in `.env.local`.
 2. Before using a new database, review the SQL files in [`appointment-auto-calling/supabase/migrations`](./appointment-auto-calling/supabase/migrations). Apply them **once each, in filename/timestamp order**, using your chosen Supabase migration workflow.
 3. Review the initial staff-account seed migration and set the intended staff email before applying it to a different project.
-4. Configure email confirmation under **Authentication → Sign In / Providers → Email**. It is currently disabled for testing; enable it before production so registrations must verify ownership of their email.
-5. Add doctor and staff accounts through the clinic staff invitation flow. Confirm their email and assigned role before testing their portals.
+4. Configure **Authentication → URL Configuration**:
+   - Set **Site URL** to `https://appointment-auto-cal-cdzeekzg.onslate.in`.
+   - Add `https://appointment-auto-cal-cdzeekzg.onslate.in/auth/callback` to the allowed **Redirect URLs**.
+   - Keep `http://localhost:3000/auth/callback` only as a development redirect. Supabase falls back to Site URL when a requested redirect is not allowed, so an incorrect Site URL or missing production redirect can send email links to localhost.
+5. Configure email confirmation under **Authentication → Sign In / Providers → Email**. It is currently disabled for testing; enable it before production so registrations must verify ownership of their email.
+6. Add doctor and staff accounts through the clinic staff invitation flow. Confirm their email and assigned role before testing their portals.
 
 The migrations set up the clinic roles, patient profiles, appointment data, doctor availability, and Row Level Security policies. Do not remove the policies to work around an access error.
 
@@ -76,6 +81,8 @@ After deployment, check the Slate build logs and test:
 - A signed-out request to `/dashboard` (should redirect to `/login`)
 - Sign-in and portal access for each provisioned role
 - Patient booking and staff/doctor appointment workflows
+
+For a step-by-step role and workflow checklist, see the [End-to-End Test Guide](./TESTING.md).
 
 ## Security notes
 

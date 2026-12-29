@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { getAuthCallbackUrl } from '@/lib/authRedirect';
 import { getAuthErrorMessage } from '@/lib/authError';
 import { createClient } from '@/utils/supabase/client';
 
@@ -30,7 +31,7 @@ export default function PatientRegistrationPage() {
         password,
         options: {
           data: { full_name: fullName.trim(), phone: phone.trim() },
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fpatient`,
+          emailRedirectTo: getAuthCallbackUrl('/patient', window.location.origin),
         },
       });
 

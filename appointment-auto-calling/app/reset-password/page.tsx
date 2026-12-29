@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
+import { getAuthCallbackUrl } from '@/lib/authRedirect';
 import { getAuthErrorMessage } from '@/lib/authError';
 import { createClient } from '@/utils/supabase/client';
 
@@ -20,7 +21,7 @@ export default function ResetPasswordPage() {
     try {
       const supabase = createClient();
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/auth/callback?next=%2Fupdate-password`,
+        redirectTo: getAuthCallbackUrl('/update-password', window.location.origin),
       });
 
       if (resetError) {
